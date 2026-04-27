@@ -1,0 +1,56 @@
+import { Button } from "@/components/ui/button";
+import { MessageCircle, Phone } from "lucide-react";
+
+export const Manager = () => (
+  <section className="py-24 lg:py-32 bg-background">
+    <div className="container">
+      <div className="bg-card border border-border rounded-3xl p-8 lg:p-14 shadow-card relative overflow-hidden">
+        <div className="absolute -top-20 -right-20 w-80 h-80 bg-radial-gold opacity-60" />
+        <div className="relative grid lg:grid-cols-[1.5fr,1fr] gap-10 items-center">
+          <div>
+            <div className="text-accent text-xs uppercase tracking-[0.3em] mb-4">Поддержка</div>
+            <h2 className="text-4xl lg:text-5xl font-bold text-balance">
+              Персональный менеджер на каждом этапе
+            </h2>
+            <p className="mt-5 text-muted-foreground text-lg max-w-xl">
+              Мы сопровождаем клиента от первого расчета до передачи автомобиля. Менеджер поможет
+              выбрать страну покупки, подобрать авто, объяснить расходы и контролировать процесс
+              доставки.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button asChild variant="hero" size="lg"><a href="#contacts"><MessageCircle /> Связаться с менеджером</a></Button>
+              <Button asChild variant="goldOutline" size="lg"><a href="tel:+77000000000"><Phone /> Позвонить</a></Button>
+            </div>
+          </div>
+
+          <div className="bg-surface-dark text-on-dark rounded-3xl p-7">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-full bg-gradient-gold" />
+              <div>
+                <div className="font-semibold">Алексей Ким</div>
+                <div className="text-on-dark/60 text-sm flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-green-400" /> Онлайн сейчас
+                </div>
+              </div>
+            </div>
+            <div className="text-on-dark/80 text-sm bg-white/5 rounded-2xl p-4 border border-white/10">
+              «Расскажите о бюджете и желаемой марке — подберем 3 варианта с расчетом под ключ за 30 минут.»
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              <Stat n="1200+" l="клиентов" />
+              <Stat n="6 лет" l="на рынке" />
+              <Stat n="98%" l="довольных" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+const Stat = ({ n, l }: { n: string; l: string }) => (
+  <div className="bg-white/5 border border-white/10 rounded-xl py-3">
+    <div className="text-accent font-bold text-lg">{n}</div>
+    <div className="text-on-dark/60 text-xs">{l}</div>
+  </div>
+);
