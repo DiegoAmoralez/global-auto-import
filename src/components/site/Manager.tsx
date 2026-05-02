@@ -1,12 +1,26 @@
+import type { MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { MessageCircle, Phone } from "lucide-react";
+import { scrollToIdWithHeaderOffset } from "@/lib/scrollAnchor";
+
+const handleScrollToRequestForm = (event: MouseEvent<HTMLAnchorElement>) => {
+  event.preventDefault();
+  if (!scrollToIdWithHeaderOffset("contact-request", "smooth")) {
+    window.location.href = "/#contact-request";
+    return;
+  }
+  window.history.replaceState(null, "", "#contact-request");
+  window.setTimeout(() => {
+    document.querySelector<HTMLInputElement>("#contact-request input:not([type=hidden])")?.focus();
+  }, 450);
+};
 
 export const Manager = () => (
-  <section className="py-24 lg:py-32 bg-background">
+  <section className="py-12 lg:py-16 bg-background">
     <div className="container">
       <div className="bg-card border border-border rounded-3xl p-8 lg:p-14 shadow-card relative overflow-hidden">
         <div className="absolute -top-20 -right-20 w-80 h-80 bg-radial-gold opacity-60" />
-        <div className="relative grid lg:grid-cols-[1.5fr,1fr] gap-10 items-center">
+        <div className="relative grid lg:grid-cols-[1.5fr,1fr] gap-8 items-center">
           <div>
             <div className="text-accent text-xs uppercase tracking-[0.3em] mb-4">Поддержка</div>
             <h2 className="text-4xl lg:text-5xl font-bold text-balance">
@@ -18,7 +32,12 @@ export const Manager = () => (
               доставки.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild variant="hero" size="lg"><a href="#contacts"><MessageCircle /> Связаться с менеджером</a></Button>
+              <Button asChild variant="hero" size="lg">
+                <a href="#contact-request" onClick={handleScrollToRequestForm} className="gap-2">
+                  <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
+                  Связаться с менеджером
+                </a>
+              </Button>
               <Button asChild variant="goldOutline" size="lg"><a href="tel:+77000000000"><Phone /> Позвонить</a></Button>
             </div>
           </div>

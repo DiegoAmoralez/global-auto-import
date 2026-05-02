@@ -4,6 +4,7 @@ import { MessageCircle, X, Send } from "lucide-react";
 import logo from "@/assets/logo.jpg";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 const QUICK = [
   "Рассчитать авто",
@@ -23,17 +24,38 @@ export const ChatWidget = () => {
     setMsg("");
   };
 
+  const label = open ? "Закрыть" : "Написать менеджеру";
+
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-5 right-5 z-50 bg-gradient-gold text-accent-foreground rounded-full pl-3 pr-5 py-3 flex items-center gap-2 shadow-gold hover:scale-105 transition-transform"
-        aria-label="Открыть чат"
+        aria-expanded={open}
+        aria-label={label}
+        className={cn(
+          "group fixed bottom-5 right-5 z-50 flex items-center rounded-full bg-gradient-gold text-accent-foreground shadow-gold",
+          "transition-[width,min-width,gap,padding,transform] duration-300 ease-out",
+          "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          open
+            ? "min-h-14 gap-2 px-4 py-2.5"
+            : "h-14 w-14 justify-center p-0 [@media(hover:hover)]:hover:min-h-14 [@media(hover:hover)]:hover:w-auto [@media(hover:hover)]:hover:max-w-[min(100vw-2.5rem,17rem)] [@media(hover:hover)]:hover:justify-start [@media(hover:hover)]:hover:gap-2 [@media(hover:hover)]:hover:px-4 [@media(hover:hover)]:hover:py-2.5",
+        )}
       >
-        <div className="w-9 h-9 rounded-full bg-black/15 flex items-center justify-center">
-          {open ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
-        </div>
-        <span className="font-semibold text-sm">{open ? "Закрыть" : "Написать менеджеру"}</span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden>
+          {open ? <X className="h-5 w-5" strokeWidth={2} /> : <MessageCircle className="h-5 w-5" strokeWidth={2} />}
+        </span>
+        <span
+          className={cn(
+            "overflow-hidden whitespace-nowrap text-left text-sm font-semibold transition-[max-width,opacity,margin] duration-300 ease-out",
+            open
+              ? "max-w-[min(100vw-6rem,14rem)] opacity-100"
+              : "max-w-0 opacity-0 [@media(hover:hover)]:group-hover:max-w-[min(100vw-6rem,14rem)] [@media(hover:hover)]:group-hover:opacity-100 group-focus-visible:max-w-[min(100vw-6rem,14rem)] group-focus-visible:opacity-100",
+          )}
+        >
+          {label}
+        </span>
       </button>
 
       <AnimatePresence>

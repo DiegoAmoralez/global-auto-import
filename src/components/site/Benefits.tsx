@@ -11,9 +11,9 @@ const items = [
 ];
 
 export const Benefits = () => (
-  <section className="py-24 lg:py-32 bg-background">
+  <section className="py-12 lg:py-16 bg-background">
     <div className="container">
-      <div className="max-w-3xl mb-14">
+      <div className="max-w-3xl mb-8">
         <div className="text-accent text-xs uppercase tracking-[0.3em] mb-4">Почему PK Motors</div>
         <h2 className="text-4xl lg:text-5xl font-bold text-balance">Преимущества, которые видно по цене и сервису</h2>
       </div>

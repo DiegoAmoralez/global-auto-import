@@ -9,9 +9,9 @@ const reviews = [
 ];
 
 export const Reviews = () => (
-  <section className="py-24 lg:py-32 bg-secondary/40">
+  <section className="py-12 lg:py-16 bg-secondary/40">
     <div className="container">
-      <div className="max-w-3xl mb-14">
+      <div className="max-w-3xl mb-8">
         <div className="text-accent text-xs uppercase tracking-[0.3em] mb-4">Отзывы</div>
         <h2 className="text-4xl lg:text-5xl font-bold text-balance">Что говорят клиенты</h2>
       </div>

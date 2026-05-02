@@ -1,60 +1,98 @@
+import { Link } from "react-router-dom";
 import logo from "@/assets/logo.jpg";
+import { isRouterLinkTarget } from "@/lib/routes";
+import { useCms } from "@/lib/cms/useCms";
 
-export const Footer = () => (
-  <footer className="bg-black text-on-dark pt-16 pb-10">
-    <div className="container">
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-10">
-        <div>
-          <div className="flex items-center gap-3 mb-4">
-            <img src={logo} alt="PK Motors" className="h-12 w-12 rounded-xl object-cover" />
-            <div>
-              <div className="font-bold tracking-wide">PK MOTORS</div>
-              <div className="text-[10px] uppercase tracking-[0.25em] text-on-dark/50">Auto Import</div>
+export const Footer = () => {
+  const { content } = useCms();
+  const { siteSettings } = content;
+  const brand = siteSettings.brandName.replace(/\s+/g, " ").trim() || "PK Motors";
+  const brandUpper = brand.toUpperCase();
+  const legal = [...siteSettings.legalLinks].filter((l) => l.visible).sort((a, b) => a.sortOrder - b.sortOrder);
+
+  return (
+    <footer className="bg-black pb-8 pt-10 text-on-dark">
+      <div className="container">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <div className="mb-4 flex items-center gap-3">
+              <img src={logo} alt="" className="h-12 w-12 rounded-xl object-cover" aria-hidden />
+              <div>
+                <div className="font-bold tracking-wide">{brandUpper}</div>
+                <div className="text-[10px] uppercase tracking-[0.25em] text-on-dark/50">{siteSettings.brandTagline}</div>
+              </div>
             </div>
+            <p className="text-sm text-on-dark/60">{siteSettings.footerIntro}</p>
           </div>
-          <p className="text-on-dark/60 text-sm">
-            Импорт автомобилей под ключ из Кореи, Китая и США. Прозрачные цены, проверенные авто, поддержка на каждом этапе.
-          </p>
+
+          <FooterCol
+            title="Навигация"
+            items={[
+              ["Главная", "/"],
+              ["Калькулятор", "/calculator"],
+              ["Примеры авто", "/cars"],
+              ["Как мы работаем", "/#how"],
+              ["Контакты", "/#contacts"],
+            ]}
+          />
+
+          <FooterCol
+            title="Страны"
+            items={[
+              ["Авто из Кореи", "/korea"],
+              ["Авто из Китая", "/china"],
+              ["Авто из США", "/usa"],
+            ]}
+          />
+
+          <div>
+            <div className="mb-4 font-semibold">Контакты</div>
+            <ul className="space-y-2 text-sm text-on-dark/65">
+              <li>{siteSettings.phone}</li>
+              <li>{siteSettings.email}</li>
+              <li>
+                Telegram: {siteSettings.telegram}
+              </li>
+              <li>{siteSettings.address}</li>
+            </ul>
+          </div>
         </div>
 
-        <FooterCol title="Навигация" items={[
-          ["Главная", "#home"], ["Калькулятор", "#calculator"], ["Примеры авто", "#cars"],
-          ["Как мы работаем", "#how"], ["Контакты", "#contacts"],
-        ]} />
-
-        <FooterCol title="Страны" items={[
-          ["Авто из Кореи", "#korea"], ["Авто из Китая", "#china"], ["Авто из США", "#usa"],
-        ]} />
-
-        <div>
-          <div className="font-semibold mb-4">Контакты</div>
-          <ul className="space-y-2 text-sm text-on-dark/65">
-            <li>+7 700 000 00 00</li>
-            <li>info@pkmotors.com</li>
-            <li>Telegram: @pkmotors</li>
-            <li>Алматы, ул. Назарбаева 100</li>
-          </ul>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-xs text-on-dark/45">
+          <div>
+            © {new Date().getFullYear()} {brand}. Все права защищены.
+          </div>
+          {legal.length > 0 && (
+            <div className="flex flex-wrap gap-5">
+              {legal.map((item) => (
+                <a key={item.id} href={item.href} className="transition-colors hover:text-accent">
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
-
-      <div className="mt-12 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs text-on-dark/45">
-        <div>© {new Date().getFullYear()} PK Motors. Все права защищены.</div>
-        <div className="flex gap-5">
-          <a href="#" className="hover:text-accent">Политика конфиденциальности</a>
-          <a href="#" className="hover:text-accent">Условия работы</a>
-          <a href="#" className="hover:text-accent">Пользовательское соглашение</a>
-        </div>
-      </div>
-    </div>
-  </footer>
-);
+    </footer>
+  );
+};
 
 const FooterCol = ({ title, items }: { title: string; items: [string, string][] }) => (
   <div>
-    <div className="font-semibold mb-4">{title}</div>
+    <div className="mb-4 font-semibold">{title}</div>
     <ul className="space-y-2 text-sm text-on-dark/65">
       {items.map(([l, h]) => (
-        <li key={l}><a href={h} className="hover:text-accent transition-colors">{l}</a></li>
+        <li key={l}>
+          {isRouterLinkTarget(h) ? (
+            <Link to={h} className="transition-colors hover:text-accent">
+              {l}
+            </Link>
+          ) : (
+            <a href={h} className="transition-colors hover:text-accent">
+              {l}
+            </a>
+          )}
+        </li>
       ))}
     </ul>
   </div>

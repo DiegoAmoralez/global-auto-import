@@ -1,0 +1,163 @@
+export const CMS_SCHEMA_VERSION = 1;
+
+export type CmsRole = "admin" | "editor" | "viewer";
+export type CmsSaveStatus = "idle" | "saving" | "saved" | "error";
+export type CarCountry = "Корея" | "Китай" | "США";
+export type EngineType = "Бензин" | "Дизель" | "Гибрид" | "Электро";
+
+export type CmsUser = {
+  id: string;
+  name: string;
+  username: string;
+  passwordHash: string;
+  role: CmsRole;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CmsSession = {
+  userId: string;
+  token: string;
+  createdAt: string;
+};
+
+export type CreateCmsUserInput = {
+  name: string;
+  username: string;
+  password: string;
+  role: CmsRole;
+};
+
+export type NavItem = {
+  id: string;
+  label: string;
+  href: string;
+  visible: boolean;
+  sortOrder: number;
+};
+
+export type Cta = {
+  label: string;
+  href: string;
+};
+
+export type CarListing = {
+  id: string;
+  title: string;
+  year: number;
+  country: CarCountry;
+  flag: string;
+  priceAbroad: number;
+  turnkey: number;
+  mileage: number;
+  engine: EngineType;
+  image: string;
+  delivery: string;
+  published: boolean;
+  featured: boolean;
+  sortOrder: number;
+};
+
+export type RegionBenefit = {
+  title: string;
+  text: string;
+};
+
+export type CalculatorDestinationOption = {
+  id: string;
+  label: string;
+  /** Индикативная доставка до клиента в стране назначения, USD */
+  deliveryUsd: number;
+  sortOrder: number;
+  /** Показать опцию льготной растаможки (напр. для РБ: −50% к таможне) */
+  preferentialCustoms: boolean;
+};
+
+export type CalculatorSettings = {
+  destinations: CalculatorDestinationOption[];
+  /** Процент от цены авто в USD в формуле таможни */
+  customsRatePercent: number;
+  /** Фиксированная часть таможни, USD */
+  customsFixedUsd: number;
+  /** Текст чекбокса льготной растаможки (РБ) */
+  preferentialCustomsLabel: string;
+  /** Итог таможни умножается на это число при включённой льготе (0.5 = платите половину) */
+  preferentialCustomsMultiplier: number;
+};
+
+export type ImportCountry = {
+  id: "korea" | "china" | "usa";
+  flag: string;
+  name: string;
+  image: string;
+  description: string;
+  benefitsIntro: string;
+  benefits: RegionBenefit[];
+  brands: string[];
+  primaryCta: Cta;
+  secondaryCta: Cta;
+  published: boolean;
+  sortOrder: number;
+};
+
+export type CmsContent = {
+  schemaVersion: number;
+  updatedAt: string;
+  siteSettings: {
+    brandName: string;
+    brandTagline: string;
+    phone: string;
+    phoneHref: string;
+    email: string;
+    telegram: string;
+    /** Полная ссылка на Telegram; если пусто — собирается из ника @username */
+    telegramHref: string;
+    /** Текст строки WhatsApp в блоке контактов */
+    whatsappLabel: string;
+    /** Ссылка wa.me/... ; пусто — строка WhatsApp скрыта */
+    whatsappHref: string;
+    address: string;
+    footerIntro: string;
+    footerColumns: { id: string; title: string; items: NavItem[] }[];
+    legalLinks: NavItem[];
+  };
+  navigation: NavItem[];
+  mobileStickyCta: Cta;
+  hero: {
+    image: string;
+    imageAlt: string;
+    eyebrow: string;
+    headline: string;
+    subhead: string;
+    primaryCta: Cta;
+    secondaryCta: Cta;
+  };
+  sectionHeadings: {
+    cars: { kicker: string; heading: string };
+  };
+  contacts: {
+    kicker: string;
+    heading: string;
+    intro: string;
+    /** Подпись строки телефона в левой колонке */
+    infoPhoneTitle: string;
+    infoWhatsappTitle: string;
+    infoTelegramTitle: string;
+    infoEmailTitle: string;
+    officeLabel: string;
+    office: string;
+    hoursLabel: string;
+    hours: string;
+    countryLabel: string;
+    countryPlaceholder: string;
+    budgetLabel: string;
+    budgetPlaceholder: string;
+    commentLabel: string;
+    submitLabel: string;
+    successTitle: string;
+    successText: string;
+  };
+  cars: CarListing[];
+  countries: ImportCountry[];
+  calculator: CalculatorSettings;
+};

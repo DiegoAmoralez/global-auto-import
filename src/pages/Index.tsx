@@ -2,8 +2,6 @@ import { Header } from "@/components/site/Header";
 import { Hero } from "@/components/site/Hero";
 import { Benefits } from "@/components/site/Benefits";
 import { Countries } from "@/components/site/Countries";
-import { CalculatorSection } from "@/components/site/Calculator";
-import { Cars } from "@/components/site/Cars";
 import { HowItWorks } from "@/components/site/HowItWorks";
 import { Transparency } from "@/components/site/Transparency";
 import { Manager } from "@/components/site/Manager";
@@ -12,7 +10,6 @@ import { Faq } from "@/components/site/Faq";
 import { Contacts } from "@/components/site/Contacts";
 import { Footer } from "@/components/site/Footer";
 import { ChatWidget } from "@/components/site/ChatWidget";
-import { MobileStickyCta } from "@/components/site/MobileStickyCta";
 import { useEffect } from "react";
 
 const Index = () => {
@@ -34,8 +31,6 @@ const Index = () => {
         <Hero />
         <Benefits />
         <Countries />
-        <CalculatorSection />
-        <Cars />
         <HowItWorks />
         <Transparency />
         <Manager />
@@ -45,7 +40,6 @@ const Index = () => {
       </main>
       <Footer />
       <ChatWidget />
-      <MobileStickyCta />
     </div>
   );
 };

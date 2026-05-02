@@ -11,10 +11,10 @@ const items = [
 ];
 
 export const Transparency = () => (
-  <section className="py-24 lg:py-32 bg-surface-dark relative overflow-hidden">
+  <section className="py-12 lg:py-16 bg-surface-dark relative overflow-hidden">
     <div className="absolute inset-0 bg-radial-gold opacity-40" />
     <div className="container relative">
-      <div className="grid lg:grid-cols-2 gap-12 items-center">
+      <div className="grid lg:grid-cols-2 gap-8 items-center">
         <motion.div
           initial={{ opacity: 0, x: -30 }}
           whileInView={{ opacity: 1, x: 0 }}

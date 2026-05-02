@@ -1,9 +1,9 @@
+/* PK Motors — premium automotive import design system. All colors HSL. */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* PK Motors — premium automotive import design system. All colors HSL. */
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 @layer base {
   :root {
@@ -101,6 +101,13 @@
 }
 
 @layer base {
+  /* Стабильная ширина под скроллбар на desktop; на узких экранах убираем — меньше дерганья с адресной строкей на мобиле */
+  @media (min-width: 768px) {
+    html {
+      scrollbar-gutter: stable;
+    }
+  }
+
   * {
     @apply border-border;
   }
@@ -109,6 +116,7 @@
     @apply bg-background text-foreground;
     font-family: 'Manrope', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {
