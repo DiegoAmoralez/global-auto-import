@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="PK Motors  ;CGH85 <0H8=K B>;L:> G5@57 =0A">
+  <defs>
+    <radialGradient id="glow" cx="75%" cy="18%" r="70%">
+      <stop offset="0" stop-color="#2f2f2f" />
+      <stop offset="0.45" stop-color="#111111" />
+      <stop offset="1" stop-color="#050505" />
+    </radialGradient>
+    <linearGradient id="line" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#glow)" />
+  <rect x="56" y="56" width="1088" height="518" rx="44" fill="#050505" stroke="#ffffff" stroke-opacity="0.12" />
+  <path d="M646 92h382" stroke="url(#line)" stroke-width="2" />
+  <path d="M646 538h382" stroke="url(#line)" stroke-width="2" />
+
+  <g transform="translate(92 118)">
+    <rect width="260" height="260" rx="46" fill="#000000" stroke="#ffffff" stroke-opacity="0.12" />
+    <path d="M54 129c0-41.2 32-74.9 72.4-78.4v43H89.2C69.9 93.6 54 109.4 54 129Z" fill="#ffffff" />
+    <path d="M54 131c.9 39 30.7 70.9 69.3 76.8v-41.2H89.2C69.9 166.6 54 150.8 54 131Z" fill="#ffffff" />
+    <path d="M74.2 130c0-17.5 14-31.5 31.5-31.5h17.1v63h-17.1c-17.5 0-31.5-14-31.5-31.5Z" fill="#ffffff" />
+    <path d="M145.2 51.5c22.4 4.8 41.6 19.3 52.6 39l-52.6 31.1V51.5Z" fill="#ffffff" />
+    <path d="M162.3 130.4 212 101.5c2.6 8.8 3.9 18 3.9 27.6 0 10.5-1.8 20.6-4.8 29.8l-48.8-28.5Z" fill="#ffffff" />
+    <path d="M145.2 139.2 200.4 173c-12 18-31.6 31.1-55.2 35.1v-68.9Z" fill="#ffffff" />
+  </g>
+
+  <g transform="translate(92 420)">
+    <text x="0" y="0" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="3">PK MOTORS</text>
+    <text x="0" y="48" fill="#b9b9b9" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" letter-spacing="5">KOREA &#183; CHINA &#183; USA</text>
+  </g>
+
+  <g transform="translate(430 150)">
+    <text x="0" y="0" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="900">
+      <tspan x="0" dy="0">&#x041B;&#x0443;&#x0447;&#x0448;&#x0438;&#x0435; &#x043C;&#x0430;&#x0448;&#x0438;&#x043D;&#x044B; &#x2014;</tspan>
+      <tspan x="0" dy="92">&#x0442;&#x043E;&#x043B;&#x044C;&#x043A;&#x043E; &#x0447;&#x0435;&#x0440;&#x0435;&#x0437; &#x043D;&#x0430;&#x0441;</tspan>
+    </text>
+    <text x="0" y="230" fill="#d7d7d7" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="600">
+      <tspan x="0" dy="0">&#x0410;&#x0432;&#x0442;&#x043E; &#x0438;&#x0437; &#x041A;&#x043E;&#x0440;&#x0435;&#x0438;, &#x041A;&#x0438;&#x0442;&#x0430;&#x044F; &#x0438; &#x0421;&#x0428;&#x0410; &#x043F;&#x043E;&#x0434; &#x043A;&#x043B;&#x044E;&#x0447;:</tspan>
+      <tspan x="0" dy="44">&#x043F;&#x043E;&#x0434;&#x0431;&#x043E;&#x0440;, &#x043F;&#x0440;&#x043E;&#x0432;&#x0435;&#x0440;&#x043A;&#x0430;, &#x0434;&#x043E;&#x0441;&#x0442;&#x0430;&#x0432;&#x043A;&#x0430; &#x0438; &#x043E;&#x0444;&#x043E;&#x0440;&#x043C;&#x043B;&#x0435;&#x043D;&#x0438;&#x0435;.</tspan>
+    </text>
+    <rect x="0" y="340" width="370" height="58" rx="29" fill="#ffffff" />
+    <text x="34" y="378" fill="#050505" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800">global-auto-import-5u65.vercel.app</text>
+  </g>
+</svg>
