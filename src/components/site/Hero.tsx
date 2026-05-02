@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Truck, Calculator, UserCheck, ArrowRight } from "lucide-react";
+import defaultHeroImage from "@/assets/hero.jpg";
 import { useCms } from "@/lib/cms/useCms";
 import { appHref, isRouterLinkTarget } from "@/lib/routes";
 import { scrollToAnchorCentered } from "@/lib/scrollAnchor";
@@ -18,6 +19,7 @@ export const Hero = () => {
   const { content } = useCms();
   const primaryHref = appHref(content.hero.primaryCta.href);
   const secondaryHref = appHref(content.hero.secondaryCta.href);
+  const heroImage = content.hero.image.trim() || defaultHeroImage;
 
   const handleInPageHashClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     const hash = href.startsWith("/#") ? href.slice(2) : href.startsWith("#") ? href.slice(1) : "";
@@ -30,7 +32,7 @@ export const Hero = () => {
   return (
     <section id="home" className="relative min-h-[min(100dvh,920px)] overflow-hidden bg-surface-dark pt-20">
       <img
-        src={content.hero.image}
+        src={heroImage}
         alt={content.hero.imageAlt}
         className="absolute inset-0 h-full w-full object-cover opacity-70"
         width={1920}

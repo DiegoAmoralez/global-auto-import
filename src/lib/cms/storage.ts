@@ -45,6 +45,8 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
     hero: {
       ...seed.hero,
       ...content.hero,
+      image: content.hero?.image?.trim() ? content.hero.image : seed.hero.image,
+      imageAlt: content.hero?.imageAlt?.trim() ? content.hero.imageAlt : seed.hero.imageAlt,
       primaryCta: {
         ...seed.hero.primaryCta,
         ...content.hero?.primaryCta,

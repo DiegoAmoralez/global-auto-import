@@ -174,7 +174,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                   <SelectContent>
                     {sortedDestinations.map((d) => (
                       <SelectItem key={d.id} value={d.id}>
-                        {d.label} · ${d.deliveryUsd.toLocaleString()} доставка
+                        {d.label}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -6,7 +6,7 @@ import { scrollToIdWithHeaderOffset } from "@/lib/scrollAnchor";
 const handleScrollToRequestForm = (event: MouseEvent<HTMLAnchorElement>) => {
   event.preventDefault();
   if (!scrollToIdWithHeaderOffset("contact-request", "smooth")) {
-    window.location.href = "/#contact-request";
+    window.history.replaceState(null, "", "/#contact-request");
     return;
   }
   window.history.replaceState(null, "", "#contact-request");

@@ -169,7 +169,7 @@ export const Cars = () => {
 
                 <div className="flex gap-2">
                   <Button asChild size="sm" variant="hero" className="flex-1">
-                    <a href="/#contacts">Запросить</a>
+                    <Link to="/#contacts">Запросить</Link>
                   </Button>
                   <Button asChild size="sm" variant="goldOutline" className="flex-1">
                     <Link to="/calculator">Похожий расчет</Link>
