@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { ArrowRight, MapPin } from "lucide-react";
 import korea from "@/assets/country-korea.jpg";
 import china from "@/assets/country-china.jpg";
@@ -119,7 +119,7 @@ export const Countries = () => {
                     size="default"
                     className="group/btn h-12 w-full px-6 shadow-soft transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-gold active:scale-[0.98] active:duration-150 active:ease-in"
                   >
-                    <Link
+                    <AnimatedLink
                       to={`/${c.id}`}
                       className="inline-flex w-full items-center justify-center gap-2 text-center font-semibold"
                     >
@@ -128,7 +128,7 @@ export const Countries = () => {
                         className="h-4 w-4 shrink-0 transition-transform duration-300 ease-out group-hover/btn:translate-x-1"
                         aria-hidden
                       />
-                    </Link>
+                    </AnimatedLink>
                   </Button>
                 </div>
               </div>

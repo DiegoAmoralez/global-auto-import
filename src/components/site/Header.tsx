@@ -1,11 +1,13 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { ChevronDown, Menu, X, Phone } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown, Menu, X, Phone, Send } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import logo from "@/assets/logo.jpg";
 import { Button } from "@/components/ui/button";
 import { useCms } from "@/lib/cms/useCms";
 import { appHref, isRouterLinkTarget } from "@/lib/routes";
 import { scrollToAnchorCentered } from "@/lib/scrollAnchor";
+import { resolveTelegramHref } from "@/lib/cms/contactLinks";
 
 const REGION_PAGE_PATHS: Record<string, string> = {
   korea: "/korea",
@@ -39,6 +41,8 @@ export const Header = () => {
   const brandName = content.siteSettings.brandName.replace(/\s+/g, "");
   const headerCta = content.hero.primaryCta;
   const headerCtaHref = appHref(headerCta.href);
+  const headerTelegramHref = resolveTelegramHref(content.siteSettings.telegramHref, content.siteSettings.telegram);
+  const headerTelegramLabel = content.siteSettings.telegram.trim() || "Telegram";
 
   const scrollToHash = (href: string) => {
     if (!scrollToAnchorCentered(href, "smooth")) return;
@@ -78,7 +82,7 @@ export const Header = () => {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-all duration-300">
       <div className={`container flex h-14 items-center justify-between rounded-2xl border backdrop-blur-xl transition-all duration-300 lg:h-16 ${scrolled ? "border-border/80 bg-background/95 shadow-card" : "border-white/70 bg-background/90 shadow-soft"}`}>
-        <Link
+        <AnimatedLink
           to="/"
           onClick={handleLogoClick}
           aria-label="На главную"
@@ -89,7 +93,7 @@ export const Header = () => {
             <div className="text-sm font-bold tracking-wide text-foreground">{brandName}</div>
             <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Авто под ключ</div>
           </div>
-        </Link>
+        </AnimatedLink>
 
         <nav className="hidden items-center gap-2 xl:flex">
           {regionNavItems.length > 0 && (
@@ -101,23 +105,23 @@ export const Header = () => {
                 Направления <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" aria-hidden />
               </button>
               <div className="invisible absolute left-0 top-full z-50 min-w-52 translate-y-2 rounded-2xl border border-border bg-card p-2 opacity-0 shadow-elevated ring-1 ring-black/10 transition-all duration-200 ease-out group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100">
-                <Link
+                <AnimatedLink
                   to="/cars"
                   className="mb-1 block rounded-xl border-b border-border/60 px-3 py-2.5 text-sm font-bold text-foreground transition-colors duration-200 hover:bg-secondary"
                 >
                   Все направления
-                </Link>
+                </AnimatedLink>
                 {regionNavItems.map((n) => (
-                  <Link key={n.href} to={n.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">
+                  <AnimatedLink key={n.href} to={n.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">
                     {n.label}
-                  </Link>
+                  </AnimatedLink>
                 ))}
               </div>
             </div>
           )}
           {mainNavItems.map((n) =>
             n.href.startsWith("/") ? (
-              <Link key={n.href} to={n.href} className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">{n.label}</Link>
+              <AnimatedLink key={n.href} to={n.href} className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">{n.label}</AnimatedLink>
             ) : (
               <a key={n.href} href={n.href} onClick={(event) => { event.preventDefault(); handleHashClick(n.href); }} className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">{n.label}</a>
             ),
@@ -125,12 +129,29 @@ export const Header = () => {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <a href={content.siteSettings.phoneHref} className="hidden items-center gap-2 text-sm text-muted-foreground hover:text-foreground 2xl:flex">
-            <Phone className="h-4 w-4" /> {content.siteSettings.phone}
-          </a>
+          <div className="hidden flex-col items-end gap-1 text-right 2xl:flex">
+            <a
+              href={content.siteSettings.phoneHref}
+              className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground"
+            >
+              <Phone className="h-4 w-4 shrink-0" aria-hidden />
+              {content.siteSettings.phone}
+            </a>
+            {headerTelegramHref ? (
+              <a
+                href={headerTelegramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors duration-200 hover:text-foreground"
+              >
+                <Send className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden />
+                {headerTelegramLabel}
+              </a>
+            ) : null}
+          </div>
           <Button asChild variant="hero" size="sm">
             {isRouterLinkTarget(headerCtaHref) ? (
-              <Link to={headerCtaHref}>{headerCta.label}</Link>
+              <AnimatedLink to={headerCtaHref}>{headerCta.label}</AnimatedLink>
             ) : (
               <a
                 href={headerCtaHref}
@@ -161,29 +182,40 @@ export const Header = () => {
             {regionNavItems.length > 0 && (
               <>
                 <div className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">Направления</div>
-                <Link to="/cars" onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 font-semibold text-foreground transition-colors duration-200 hover:bg-secondary">
+                <AnimatedLink to="/cars" onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 font-semibold text-foreground transition-colors duration-200 hover:bg-secondary">
                   Все направления
-                </Link>
+                </AnimatedLink>
                 {regionNavItems.map((n) => (
-                  <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground transition-colors duration-200 hover:bg-secondary">
+                  <AnimatedLink key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground transition-colors duration-200 hover:bg-secondary">
                     {n.label}
-                  </Link>
+                  </AnimatedLink>
                 ))}
               </>
             )}
             {mainNavItems.length > 0 && <div className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">Меню</div>}
             {mainNavItems.map((n) =>
               n.href.startsWith("/") ? (
-                <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</Link>
+                <AnimatedLink key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</AnimatedLink>
               ) : (
                 <a key={n.href} href={n.href} onClick={(event) => { event.preventDefault(); setOpen(false); handleHashClick(n.href); }} className="rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</a>
               ),
             )}
+            {headerTelegramHref ? (
+              <a
+                href={headerTelegramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground"
+              >
+                <Send className="h-4 w-4 shrink-0" aria-hidden />
+                {headerTelegramLabel}
+              </a>
+            ) : null}
             <Button asChild variant="hero" className="mt-3">
               {isRouterLinkTarget(headerCtaHref) ? (
-                <Link to={headerCtaHref} onClick={() => setOpen(false)}>
+                <AnimatedLink to={headerCtaHref} onClick={() => setOpen(false)}>
                   {headerCta.label}
-                </Link>
+                </AnimatedLink>
               ) : (
                 <a
                   href={headerCtaHref}

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, Sparkles } from "lucide-react";
-import { Link } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { useCms } from "@/lib/cms/useCms";
 import { scrollToAnchorCentered } from "@/lib/scrollAnchor";
 
@@ -331,7 +331,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                   Отправить расчет менеджеру
                 </Button>
                 <Button asChild variant="darkOutline" size="lg" className="w-full px-10">
-                  <Link
+                  <AnimatedLink
                     to="/#contacts"
                     onClick={(event) => {
                       event.preventDefault();
@@ -339,7 +339,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                     }}
                   >
                     Получить точное предложение
-                  </Link>
+                  </AnimatedLink>
                 </Button>
               </div>
             </div>

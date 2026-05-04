@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { motion } from "framer-motion";
 import { Fuel, Gauge, MapPin, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -98,7 +98,7 @@ const InStockPage = () => {
                   Добавьте автомобили в CMS или оставьте заявку — менеджер подберет ближайшие варианты.
                 </p>
                 <Button asChild className="mt-6" variant="hero">
-                  <Link to="/#contacts">Оставить заявку</Link>
+                  <AnimatedLink to="/#contacts">Оставить заявку</AnimatedLink>
                 </Button>
               </div>
             ) : (

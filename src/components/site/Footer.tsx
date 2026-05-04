@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import logo from "@/assets/logo.jpg";
 import { isRouterLinkTarget } from "@/lib/routes";
 import { useCms } from "@/lib/cms/useCms";
@@ -87,9 +87,9 @@ const FooterCol = ({ title, items }: { title: string; items: [string, string][] 
       {items.map(([l, h]) => (
         <li key={l}>
           {isRouterLinkTarget(h) ? (
-            <Link to={h} className="transition-colors hover:text-accent">
+            <AnimatedLink to={h} className="transition-colors duration-200 hover:text-accent">
               {l}
-            </Link>
+            </AnimatedLink>
           ) : (
             <a href={h} className="transition-colors hover:text-accent">
               {l}

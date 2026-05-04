@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Navigate, useParams, Link } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { motion } from "framer-motion";
 import { FileCheck, Fuel, Gauge, MapPin, Sparkles, Timer, type LucideIcon } from "lucide-react";
 import { Header } from "@/components/site/Header";
@@ -88,9 +89,9 @@ const Region = () => {
                   size="lg"
                   className="h-14 min-h-0 w-full min-w-0 flex-1 px-8 shadow-soft transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-gold sm:min-w-[14rem] active:scale-[0.98] active:duration-150 active:ease-in"
                 >
-                  <Link to="/cars" className="inline-flex w-full items-center justify-center font-semibold">
+                  <AnimatedLink to="/cars" className="inline-flex w-full items-center justify-center font-semibold">
                     Все направления
-                  </Link>
+                  </AnimatedLink>
                 </Button>
                 <Button
                   asChild
@@ -98,9 +99,9 @@ const Region = () => {
                   variant="outline"
                   className="h-14 min-h-0 w-full min-w-0 flex-1 border-white/25 bg-white/5 px-8 text-on-dark backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:bg-white/10 hover:text-on-dark hover:shadow-md sm:min-w-[14rem] active:scale-[0.98] active:duration-150 active:ease-in"
                 >
-                  <Link to="/#contacts" className="inline-flex w-full items-center justify-center font-semibold">
+                  <AnimatedLink to="/#contacts" className="inline-flex w-full items-center justify-center font-semibold">
                     Написать менеджеру
-                  </Link>
+                  </AnimatedLink>
                 </Button>
               </div>
             </div>
@@ -157,9 +158,9 @@ const Region = () => {
                 size="lg"
                 className="h-13 w-full shrink-0 px-10 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md lg:w-auto lg:min-w-[280px] active:scale-[0.98] active:duration-150 active:ease-in"
               >
-                <Link to="/cars" className="inline-flex w-full items-center justify-center font-semibold lg:w-auto">
+                <AnimatedLink to="/cars" className="inline-flex w-full items-center justify-center font-semibold lg:w-auto">
                   Открыть полный каталог
-                </Link>
+                </AnimatedLink>
               </Button>
             </div>
 
@@ -170,7 +171,7 @@ const Region = () => {
                   Оставьте заявку — подберем свежие варианты под бюджет или добавим позиции в каталог.
                 </p>
                 <Button asChild className="mt-6" variant="hero">
-                  <Link to="/#contacts">Оставить заявку</Link>
+                  <AnimatedLink to="/#contacts">Оставить заявку</AnimatedLink>
                 </Button>
               </div>
             ) : (
@@ -227,9 +228,9 @@ const Region = () => {
                           variant="hero"
                           className="min-h-10 flex-1 transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-[0.98] active:duration-150 active:ease-in"
                         >
-                          <Link to="/#contacts" className="inline-flex w-full justify-center font-semibold">
+                          <AnimatedLink to="/#contacts" className="inline-flex w-full justify-center font-semibold">
                             Запросить
-                          </Link>
+                          </AnimatedLink>
                         </Button>
                         <Button
                           asChild
@@ -237,9 +238,9 @@ const Region = () => {
                           variant="goldOutline"
                           className="min-h-10 flex-1 transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-[0.98] active:duration-150 active:ease-in"
                         >
-                          <Link to="/calculator" className="inline-flex w-full justify-center font-semibold">
+                          <AnimatedLink to="/calculator" className="inline-flex w-full justify-center font-semibold">
                             Расчет
-                          </Link>
+                          </AnimatedLink>
                         </Button>
                       </div>
                     </div>

@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { Button } from "@/components/ui/button";
 import { Gauge, Fuel, MapPin, type LucideIcon } from "lucide-react";
 import { CarPhotoCarousel } from "@/components/site/CarPhotoCarousel";
@@ -254,10 +254,10 @@ export const Cars = () => {
 
                 <div className="flex gap-2" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                   <Button asChild size="sm" variant="hero" className="flex-1">
-                    <Link to="/#contacts">Запросить</Link>
+                    <AnimatedLink to="/#contacts">Запросить</AnimatedLink>
                   </Button>
                   <Button asChild size="sm" variant="goldOutline" className="flex-1">
-                    <Link to="/calculator">Похожий расчет</Link>
+                    <AnimatedLink to="/calculator">Похожий расчет</AnimatedLink>
                   </Button>
                 </div>
               </div>

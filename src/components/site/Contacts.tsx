@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle2, type LucideIcon } from "lucide-react";
 import { useCms } from "@/lib/cms/useCms";
 import { resolveMailtoHref, resolveTelegramHref } from "@/lib/cms/contactLinks";
@@ -14,10 +15,19 @@ export const Contacts = () => {
   const telegramHref = resolveTelegramHref(siteSettings.telegramHref, siteSettings.telegram);
   const mailHref = resolveMailtoHref(siteSettings.email);
   const showWhatsapp = Boolean(siteSettings.whatsappHref?.trim());
-  const [sent, setSent] = useState(false);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    setSent(true);
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSuccessOpen(true);
+  };
+
+  const handleSuccessOpenChange = (open: boolean) => {
+    setSuccessOpen(open);
+    if (!open) {
+      setFormKey((key) => key + 1);
+    }
   };
 
   return (
@@ -53,40 +63,62 @@ export const Contacts = () => {
             </div>
           </div>
 
-          <form id="contact-request" onSubmit={submit} className="bg-surface-elevated border border-white/10 rounded-3xl p-8 shadow-elevated scroll-mt-24">
-            {sent ? (
-              <div className="flex flex-col items-center text-center py-12">
-                <div className="w-16 h-16 rounded-full bg-accent/15 text-accent flex items-center justify-center mb-5">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <h3 className="text-on-dark text-2xl font-bold mb-2">{contacts.successTitle}</h3>
-                <p className="text-on-dark/70">{contacts.successText}</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <DarkField label="Имя"><Input required className="bg-white/5 border-white/10 text-on-dark" /></DarkField>
-                <DarkField label="Телефон"><Input required type="tel" className="bg-white/5 border-white/10 text-on-dark" /></DarkField>
-                <DarkField label="Модель автомобиля">
-                  <Input placeholder="Например, BMW X5 или Zeekr 001" className="bg-white/5 border-white/10 text-on-dark" />
-                </DarkField>
-                <DarkField label={contacts.countryLabel}>
-                  <Select>
-                    <SelectTrigger className="bg-white/5 border-white/10 text-on-dark"><SelectValue placeholder={contacts.countryPlaceholder} /></SelectTrigger>
-                    <SelectContent>
-                      {["Корея", "Китай", "США", "Европа", "ОАЭ", "Не определился"].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </DarkField>
-                <DarkField label={contacts.budgetLabel}><Input type="number" placeholder={contacts.budgetPlaceholder} className="bg-white/5 border-white/10 text-on-dark" /></DarkField>
-                <DarkField label={contacts.commentLabel}><Textarea rows={4} className="bg-white/5 border-white/10 text-on-dark" /></DarkField>
-                <Button type="submit" variant="hero" size="xl" className="mt-2 w-full text-base shadow-gold">
-                  {contacts.submitLabel}
-                </Button>
-              </div>
-            )}
+          <form
+            key={formKey}
+            id="contact-request"
+            onSubmit={handleSubmit}
+            className="scroll-mt-24 rounded-3xl border border-white/10 bg-surface-elevated p-8 shadow-elevated"
+          >
+            <div className="space-y-4">
+              <DarkField label="Имя">
+                <Input name="name" required autoComplete="name" className="border-white/10 bg-white/5 text-on-dark" />
+              </DarkField>
+              <DarkField label="Телефон">
+                <Input name="phone" required type="tel" autoComplete="tel" className="border-white/10 bg-white/5 text-on-dark" />
+              </DarkField>
+              <DarkField label="Модель автомобиля">
+                <Input name="model" placeholder="Например, BMW X5 или Zeekr 001" className="border-white/10 bg-white/5 text-on-dark" />
+              </DarkField>
+              <DarkField label={contacts.countryLabel}>
+                <Select>
+                  <SelectTrigger className="border-white/10 bg-white/5 text-on-dark">
+                    <SelectValue placeholder={contacts.countryPlaceholder} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["Корея", "Китай", "США", "Европа", "ОАЭ", "Не определился"].map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </DarkField>
+              <DarkField label={contacts.budgetLabel}>
+                <Input name="budget" type="number" placeholder={contacts.budgetPlaceholder} className="border-white/10 bg-white/5 text-on-dark" />
+              </DarkField>
+              <DarkField label={contacts.commentLabel}>
+                <Textarea name="comment" rows={4} className="border-white/10 bg-white/5 text-on-dark" />
+              </DarkField>
+              <Button type="submit" variant="hero" size="xl" className="mt-2 w-full text-base shadow-gold">
+                {contacts.submitLabel}
+              </Button>
+            </div>
           </form>
         </div>
       </div>
+
+      <Dialog open={successOpen} onOpenChange={handleSuccessOpenChange}>
+        <DialogContent className="max-w-md border-border bg-card text-center shadow-card sm:rounded-3xl">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent/15 text-accent">
+            <CheckCircle2 className="h-8 w-8" aria-hidden />
+          </div>
+          <DialogTitle className="text-balance text-2xl font-bold tracking-tight">{contacts.successTitle}</DialogTitle>
+          <DialogDescription className="pt-2 text-base leading-relaxed text-muted-foreground">{contacts.successText}</DialogDescription>
+          <Button type="button" variant="hero" className="mt-4 w-full" onClick={() => handleSuccessOpenChange(false)}>
+            Закрыть
+          </Button>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 };

@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Truck, Calculator, UserCheck, ArrowRight } from "lucide-react";
 import defaultHeroImage from "@/assets/hero.jpg";
@@ -76,9 +76,9 @@ export const Hero = () => {
           <div className="mt-8 flex flex-wrap gap-4">
             <Button asChild variant="hero" size="xl">
               {isRouterLinkTarget(primaryHref) ? (
-                <Link to={primaryHref} className="inline-flex items-center gap-2">
+                <AnimatedLink to={primaryHref} className="inline-flex items-center gap-2">
                   {content.hero.primaryCta.label} <ArrowRight className="h-5 w-5" aria-hidden />
-                </Link>
+                </AnimatedLink>
               ) : (
                 <a href={primaryHref} className="inline-flex items-center gap-2">
                   {content.hero.primaryCta.label} <ArrowRight className="h-5 w-5" aria-hidden />
@@ -87,7 +87,7 @@ export const Hero = () => {
             </Button>
             <Button asChild variant="darkOutline" size="xl">
               {isRouterLinkTarget(secondaryHref) ? (
-                <Link to={secondaryHref}>{content.hero.secondaryCta.label}</Link>
+                <AnimatedLink to={secondaryHref}>{content.hero.secondaryCta.label}</AnimatedLink>
               ) : (
                 <a
                   href={secondaryHref}

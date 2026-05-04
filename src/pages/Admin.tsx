@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -242,7 +242,7 @@ const Admin = () => {
           <Button type="submit" className="mt-6 w-full" size="lg">
             Войти
           </Button>
-          <Link to="/" className="mt-4 inline-flex w-full justify-center rounded-full border border-border px-5 py-3 text-sm font-semibold hover:bg-secondary">Вернуться на сайт</Link>
+          <AnimatedLink to="/" className="mt-4 inline-flex w-full justify-center rounded-full border border-border px-5 py-3 text-sm font-semibold transition-colors duration-200 hover:bg-secondary">Вернуться на сайт</AnimatedLink>
         </form>
       </main>
     );
@@ -256,12 +256,12 @@ const Admin = () => {
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-[0.28em] text-accent">Local CMS</p>
               <h1 className="mt-3 text-3xl font-bold lg:text-5xl">PK Motors CMS</h1>
-              <Link
+              <AnimatedLink
                 to="/"
                 className="mt-4 inline-flex text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:text-foreground"
               >
                 ← На сайт
-              </Link>
+              </AnimatedLink>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3 lg:ml-auto lg:shrink-0">
               <span className="rounded-full border border-border bg-background px-4 py-2 text-sm">
@@ -537,7 +537,7 @@ const ContentEditor = ({
         >
           <EditorSpoiler title="Контакты на сайте">
             <p className="text-sm text-muted-foreground">
-              Используются в шапке, блоке «Контакты» и подвале. Ссылки Telegram и WhatsApp открываются в новой вкладке.
+              Используются в шапке (под номером телефона — строка Telegram), блоке «Контакты» и подвале. Ссылки Telegram и WhatsApp открываются в новой вкладке.
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Телефон (текст)">
