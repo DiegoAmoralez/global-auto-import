@@ -100,9 +100,15 @@ export const Header = () => {
               >
                 Направления <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" aria-hidden />
               </button>
-              <div className="invisible absolute left-0 top-full z-50 min-w-44 translate-y-2 rounded-2xl border border-border bg-card p-2 opacity-0 shadow-elevated ring-1 ring-black/10 transition-all duration-200 ease-out group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100">
+              <div className="invisible absolute left-0 top-full z-50 min-w-52 translate-y-2 rounded-2xl border border-border bg-card p-2 opacity-0 shadow-elevated ring-1 ring-black/10 transition-all duration-200 ease-out group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100">
+                <Link
+                  to="/cars"
+                  className="mb-1 block rounded-xl border-b border-border/60 px-3 py-2.5 text-sm font-bold text-foreground transition-colors duration-200 hover:bg-secondary"
+                >
+                  Все направления
+                </Link>
                 {regionNavItems.map((n) => (
-                  <Link key={n.href} to={n.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+                  <Link key={n.href} to={n.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">
                     {n.label}
                   </Link>
                 ))}
@@ -152,10 +158,19 @@ export const Header = () => {
       {open && (
         <div className="container mt-2 rounded-2xl border border-border bg-background/95 py-4 shadow-card backdrop-blur-xl xl:hidden">
           <div className="flex flex-col gap-1">
-            {regionNavItems.length > 0 && <div className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">Направления</div>}
-            {regionNavItems.map((n) => (
-              <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</Link>
-            ))}
+            {regionNavItems.length > 0 && (
+              <>
+                <div className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">Направления</div>
+                <Link to="/cars" onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 font-semibold text-foreground transition-colors duration-200 hover:bg-secondary">
+                  Все направления
+                </Link>
+                {regionNavItems.map((n) => (
+                  <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground transition-colors duration-200 hover:bg-secondary">
+                    {n.label}
+                  </Link>
+                ))}
+              </>
+            )}
             {mainNavItems.length > 0 && <div className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">Меню</div>}
             {mainNavItems.map((n) =>
               n.href.startsWith("/") ? (

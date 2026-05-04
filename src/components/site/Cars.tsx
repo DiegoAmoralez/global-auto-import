@@ -16,6 +16,15 @@ const PRICE_FILTERS = ["Все", "до 25 000 $", "25 000 – 35 000 $", "35 000
 type CountryFilter = (typeof FILTERS)[number];
 type PriceFilter = (typeof PRICE_FILTERS)[number];
 
+/** Короткие подписи в чипах цены — в логике фильтра остаются полные ключи */
+const PRICE_FILTER_SHORT: Record<PriceFilter, string> = {
+  Все: "Любая",
+  "до 25 000 $": "до $25k",
+  "25 000 – 35 000 $": "$25–35k",
+  "35 000 – 50 000 $": "$35–50k",
+  "от 50 000 $": "от $50k",
+};
+
 const matchesPriceTier = (turnkeyUsd: number, tier: PriceFilter): boolean => {
   switch (tier) {
     case "Все":
@@ -120,49 +129,66 @@ export const Cars = () => {
           </p>
         </div>
 
-        <div className="mb-8 rounded-[2rem] border border-border bg-card p-4 shadow-card lg:p-6">
-          <div className="grid gap-6 lg:grid-cols-3 lg:items-stretch">
-            <FilterGroup label="Страна">
-              <div className="grid grid-cols-2 gap-2">
-                {FILTERS.map((item) => (
-                  <CountryChip
+        <div
+          className="mb-8 rounded-xl border border-border bg-card/90 p-3 shadow-sm backdrop-blur-sm sm:p-4"
+          role="search"
+          aria-label="Фильтры каталога"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
+            <p className="text-sm font-semibold text-foreground">Фильтры</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs tabular-nums text-muted-foreground">{list.length} авто</span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-xs font-semibold text-accent underline-offset-4 transition-colors duration-200 hover:text-accent/80 hover:underline active:scale-[0.98]"
+                >
+                  Сбросить всё
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3 sm:gap-5">
+            <CatalogFilterColumn label="Страна" hint="Откуда везём">
+              {FILTERS.map((item) => {
+                const count = item === "Все" ? publishedCars.length : countryCounts[item];
+                const disabled = item !== "Все" && count === 0;
+                return (
+                  <CompactCountryPill
                     key={item}
                     active={country === item}
-                    count={item === "Все" ? publishedCars.length : countryCounts[item]}
+                    count={count}
                     country={item}
+                    disabled={disabled}
                     onClick={() => setCountry(item)}
                   />
-                ))}
-              </div>
-            </FilterGroup>
-            <FilterGroup label="Двигатель">
-              <div className="grid grid-cols-2 gap-2">
-                {ENGINES.map((item) => (
-                  <Chip key={item} active={engine === item} count={engineCounts[item]} onClick={() => setEngine(item)}>
+                );
+              })}
+            </CatalogFilterColumn>
+            <CatalogFilterColumn label="Двигатель" hint="Тип мотора">
+              {ENGINES.map((item) => {
+                const count = engineCounts[item];
+                const disabled = item !== "Все" && count === 0;
+                return (
+                  <CompactTextPill key={item} active={engine === item} count={count} disabled={disabled} onClick={() => setEngine(item)}>
                     {item}
-                  </Chip>
-                ))}
-              </div>
-            </FilterGroup>
-            <FilterGroup label="Цена под ключ">
-              <div className="grid grid-cols-2 gap-2">
-                {PRICE_FILTERS.map((item) => (
-                  <Chip key={item} active={priceTier === item} count={priceCounts[item]} onClick={() => setPriceTier(item)}>
-                    {item}
-                  </Chip>
-                ))}
-              </div>
-            </FilterGroup>
+                  </CompactTextPill>
+                );
+              })}
+            </CatalogFilterColumn>
+            <CatalogFilterColumn label="Цена под ключ" hint="USD, ориентир">
+              {PRICE_FILTERS.map((item) => {
+                const count = priceCounts[item];
+                const disabled = item !== "Все" && count === 0;
+                return (
+                  <CompactTextPill key={item} active={priceTier === item} count={count} disabled={disabled} onClick={() => setPriceTier(item)}>
+                    {PRICE_FILTER_SHORT[item]}
+                  </CompactTextPill>
+                );
+              })}
+            </CatalogFilterColumn>
           </div>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="mt-5 rounded-full border border-border px-4 py-2 text-sm font-semibold text-muted-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:text-foreground active:scale-95"
-            >
-              Сбросить фильтр
-            </button>
-          )}
         </div>
 
         {list.length === 0 && (
@@ -249,52 +275,83 @@ export const Cars = () => {
   );
 };
 
-const CountryChip = ({ active, count, country, onClick }: { active: boolean; count: number; country: CountryFilter; onClick: () => void }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={cn(
-      "flex min-h-[4.25rem] w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98]",
-      active ? "border-foreground bg-foreground text-background shadow-soft" : "border-border bg-background hover:border-accent",
-    )}
-  >
-    <span className="flex items-center gap-3">
-      {country === "Все" ? (
-        <span className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-background/15" : "bg-secondary"}`}>
-          Все
-        </span>
-      ) : (
-        <span className={`flex h-9 w-9 items-center justify-center rounded-full ${active ? "bg-background/15" : "bg-secondary"}`}>
-          <Flag country={country} className="h-5 w-7" />
-        </span>
-      )}
-      <span>
-        <span className="block text-sm font-bold">{country}</span>
-        <span className={`block text-xs ${active ? "text-background/70" : "text-muted-foreground"}`}>{count} авто</span>
-      </span>
-    </span>
-  </button>
-);
-
-const Chip = ({ active, count, onClick, children }: { active: boolean; count: number; onClick: () => void; children: React.ReactNode }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={cn(
-      "flex min-h-[4.25rem] w-full flex-col items-start justify-center gap-0.5 rounded-2xl border px-3 py-2.5 text-left text-sm font-semibold transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98]",
-      active ? "border-foreground bg-foreground text-background" : "border-border bg-background hover:border-accent",
-    )}
-  >
-    <span className="leading-tight">{children}</span>
-    <span className={cn("text-xs font-medium", active ? "text-background/70" : "text-muted-foreground")}>{count} авто</span>
-  </button>
-);
-
-const FilterGroup = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex h-full min-h-0 flex-col rounded-2xl border border-border bg-background/60 p-4">
-    <span className="mb-3 block text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">{label}</span>
-    <div className="min-h-0 flex-1">{children}</div>
+const CatalogFilterColumn = ({ label, hint, children }: { label: string; hint: string; children: ReactNode }) => (
+  <div className="min-w-0">
+    <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
+      <span className="text-[10px] text-muted-foreground/90">{hint}</span>
+    </div>
+    <div className="flex flex-wrap gap-1.5">{children}</div>
   </div>
+);
+
+const pillBase =
+  "inline-flex max-w-full items-center gap-1 rounded-lg border px-2 py-1 text-left text-xs font-medium transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-35";
+
+const CompactCountryPill = ({
+  active,
+  count,
+  country,
+  disabled,
+  onClick,
+}: {
+  active: boolean;
+  count: number;
+  country: CountryFilter;
+  disabled?: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    disabled={disabled}
+    onClick={onClick}
+    aria-pressed={active}
+    aria-label={country === "Все" ? `Все направления, ${count} авто` : `${country}, ${count} авто`}
+    className={cn(
+      pillBase,
+      active
+        ? "border-accent bg-accent/12 text-foreground shadow-sm ring-1 ring-accent/30 hover:bg-accent/18"
+        : "border-border/80 bg-secondary/40 text-foreground hover:border-accent/50 hover:bg-secondary/70 active:scale-[0.98]",
+    )}
+  >
+    {country !== "Все" && (
+      <span className="flex h-5 w-7 shrink-0 items-center justify-center overflow-hidden rounded bg-muted/80">
+        <Flag country={country} className="h-3.5 w-5" />
+      </span>
+    )}
+    <span className="truncate">{country === "Все" ? "Все" : country}</span>
+    <span className={cn("shrink-0 tabular-nums", active ? "text-muted-foreground" : "text-muted-foreground/80")}>({count})</span>
+  </button>
+);
+
+const CompactTextPill = ({
+  active,
+  count,
+  disabled,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  count: number;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) => (
+  <button
+    type="button"
+    disabled={disabled}
+    onClick={onClick}
+    aria-pressed={active}
+    className={cn(
+      pillBase,
+      active
+        ? "border-accent bg-accent/12 text-foreground shadow-sm ring-1 ring-accent/30 hover:bg-accent/18"
+        : "border-border/80 bg-secondary/40 text-foreground hover:border-accent/50 hover:bg-secondary/70 active:scale-[0.98]",
+    )}
+  >
+    <span className="truncate">{children}</span>
+    <span className={cn("shrink-0 tabular-nums", active ? "text-muted-foreground" : "text-muted-foreground/80")}>({count})</span>
+  </button>
 );
 
 const Flag = ({ country, className }: { country: CarCountry; className?: string }) => (
