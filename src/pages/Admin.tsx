@@ -7,10 +7,11 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { uploadCmsImage } from "@/lib/cms/supabase";
 import { useCms } from "@/lib/cms/useCms";
-import { type CarCountry, type CarListing, type CmsRole, type CreateCmsUserInput, type EngineType, type RegionBenefit } from "@/lib/cms/types";
+import { type CarCondition, type CarCountry, type CarListing, type CmsRole, type CreateCmsUserInput, type EngineType, type RegionBenefit } from "@/lib/cms/types";
 
-const countries: CarCountry[] = ["Корея", "Китай", "США"];
+const countries: CarCountry[] = ["Корея", "Китай", "США", "Европа", "ОАЭ"];
 const engines: EngineType[] = ["Бензин", "Дизель", "Гибрид", "Электро"];
+const conditions: CarCondition[] = ["Новый", "С пробегом"];
 const roleLabels: Record<CmsRole, string> = { admin: "Админ", editor: "Редактор", viewer: "Просмотр" };
 const inputClass = "h-11 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60";
 const textareaClass = "min-h-28 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60";
@@ -57,16 +58,25 @@ const EditorSpoiler = ({ title, defaultOpen, children }: { title: string; defaul
   );
 };
 
-const createCar = (sortOrder: number): CarListing => ({
-  id: `car-${Date.now()}`,
+const countryFlags: Record<CarCountry, string> = {
+  Корея: "🇰🇷",
+  Китай: "🇨🇳",
+  США: "🇺🇸",
+  Европа: "🇪🇺",
+  ОАЭ: "🇦🇪",
+};
+
+const createCar = (sortOrder: number, prefix = "car"): CarListing => ({
+  id: `${prefix}-${Date.now()}`,
   title: "Новый автомобиль",
   year: new Date().getFullYear(),
   country: "Корея",
-  flag: "🇰🇷",
+  flag: countryFlags.Корея,
   priceAbroad: 20000,
   turnkey: 28000,
   mileage: 0,
   engine: "Бензин",
+  condition: "С пробегом",
   image: "",
   delivery: "30-45 дней",
   published: true,
@@ -77,15 +87,20 @@ const createCar = (sortOrder: number): CarListing => ({
 const Admin = () => {
   const { content, users, currentUser, role, canEdit, canAdmin, isAuthenticated, login, logout, createUser, deleteUser, updateContent } = useCms();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<"cars" | "content" | "accounts">("cars");
+  const [activeTab, setActiveTab] = useState<"cars" | "inventory" | "content" | "accounts">("cars");
   const [selectedCarId, setSelectedCarId] = useState(content.cars[0]?.id ?? "");
+  const [selectedInventoryCarId, setSelectedInventoryCarId] = useState(content.inventoryCars[0]?.id ?? "");
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [photoPreview, setPhotoPreview] = useState("");
+  const [inventoryPhotoPreview, setInventoryPhotoPreview] = useState("");
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadingInventoryPhoto, setUploadingInventoryPhoto] = useState(false);
   const [accountForm, setAccountForm] = useState<CreateCmsUserInput>({ name: "", username: "", password: "", role: "editor" });
   const sortedCars = useMemo(() => [...content.cars].sort((a, b) => a.sortOrder - b.sortOrder), [content.cars]);
+  const sortedInventoryCars = useMemo(() => [...content.inventoryCars].sort((a, b) => a.sortOrder - b.sortOrder), [content.inventoryCars]);
   const selectedCar = sortedCars.find((car) => car.id === selectedCarId) ?? sortedCars[0];
+  const selectedInventoryCar = sortedInventoryCars.find((car) => car.id === selectedInventoryCarId) ?? sortedInventoryCars[0];
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -101,6 +116,14 @@ const Admin = () => {
   const handleUpdateCar = <K extends keyof CarListing>(field: K, value: CarListing[K]) => {
     if (!canEdit || !selectedCar) return;
     updateContent((current) => ({ ...current, cars: current.cars.map((car) => (car.id === selectedCar.id ? { ...car, [field]: value } : car)) }));
+  };
+
+  const handleUpdateInventoryCar = <K extends keyof CarListing>(field: K, value: CarListing[K]) => {
+    if (!canEdit || !selectedInventoryCar) return;
+    updateContent((current) => ({
+      ...current,
+      inventoryCars: current.inventoryCars.map((car) => (car.id === selectedInventoryCar.id ? { ...car, [field]: value } : car)),
+    }));
   };
 
   const handleUploadCarPhoto = async (file: File) => {
@@ -120,6 +143,26 @@ const Admin = () => {
       toast({ title: "Фото не загружено", description, variant: "destructive" });
     } finally {
       setUploadingPhoto(false);
+    }
+  };
+
+  const handleUploadInventoryPhoto = async (file: File) => {
+    if (!selectedInventoryCar) return;
+    setInventoryPhotoPreview(URL.createObjectURL(file));
+    setUploadingInventoryPhoto(true);
+    try {
+      const url = await uploadCmsImage(file);
+      handleUpdateInventoryCar("image", url);
+      setInventoryPhotoPreview(url);
+      toast({ title: "Фото загружено", description: "Ссылка сохранена в карточке авто в наличии." });
+    } catch (error: unknown) {
+      const description =
+        error && typeof error === "object" && "message" in error && typeof (error as { message: unknown }).message === "string"
+          ? (error as { message: string }).message
+          : "Убедитесь, что в проекте есть публичный bucket «cms-images», применены миграции Storage и тип файла JPEG/PNG/WebP/HEIC.";
+      toast({ title: "Фото не загружено", description, variant: "destructive" });
+    } finally {
+      setUploadingInventoryPhoto(false);
     }
   };
 
@@ -184,9 +227,9 @@ const Admin = () => {
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[240px,1fr]">
           <aside className="rounded-3xl border border-border bg-card p-4 shadow-soft">
-            {(["cars", "content", "accounts"] as const).map((tab) => (
-              <button key={tab} disabled={tab !== "cars" && !canAdmin} onClick={() => setActiveTab(tab)} className={`mb-2 w-full rounded-2xl px-4 py-3 text-left text-sm font-semibold ${activeTab === tab ? "bg-primary text-primary-foreground" : "hover:bg-secondary disabled:opacity-40"}`}>
-                {tab === "cars" ? "Авто" : tab === "content" ? "Контент сайта" : "Учетки"}
+            {(["cars", "inventory", "content", "accounts"] as const).map((tab) => (
+              <button key={tab} disabled={(tab === "content" || tab === "accounts") && !canAdmin} onClick={() => setActiveTab(tab)} className={`mb-2 w-full rounded-2xl px-4 py-3 text-left text-sm font-semibold ${activeTab === tab ? "bg-primary text-primary-foreground" : "hover:bg-secondary disabled:opacity-40"}`}>
+                {tab === "cars" ? "Примеры авто" : tab === "inventory" ? "Авто в наличии" : tab === "content" ? "Контент сайта" : "Учетки"}
               </button>
             ))}
           </aside>
@@ -194,7 +237,7 @@ const Admin = () => {
           <section className="rounded-3xl border border-border bg-card p-5 shadow-card lg:p-8">
             {activeTab === "cars" && selectedCar && (
               <div>
-                <div className="mb-5 flex justify-between gap-3"><h2 className="text-2xl font-bold">Список авто</h2><Button disabled={!canEdit} onClick={() => updateContent((c) => ({ ...c, cars: [...c.cars, createCar(c.cars.length + 1)] }))}>Добавить авто</Button></div>
+                <div className="mb-5 flex justify-between gap-3"><h2 className="text-2xl font-bold">Примеры авто</h2><Button disabled={!canEdit} onClick={() => updateContent((c) => ({ ...c, cars: [...c.cars, createCar(c.cars.length + 1)] }))}>Добавить авто</Button></div>
                 <div className="grid gap-6 xl:grid-cols-[320px,1fr]">
                   <div className="space-y-5">
                     {countries.map((country) => (
@@ -214,15 +257,93 @@ const Admin = () => {
                     </div>
                     <div className="grid gap-4 md:grid-cols-2">
                       <Field label="Название"><input value={selectedCar.title} disabled={!canEdit} onChange={(e) => handleUpdateCar("title", e.target.value)} className={inputClass} /></Field>
-                      <Field label="Страна"><select value={selectedCar.country} disabled={!canEdit} onChange={(e) => handleUpdateCar("country", e.target.value as CarCountry)} className={inputClass}>{countries.map((c) => <option key={c}>{c}</option>)}</select></Field>
+                      <Field label="Страна"><select value={selectedCar.country} disabled={!canEdit} onChange={(e) => { const next = e.target.value as CarCountry; handleUpdateCar("country", next); handleUpdateCar("flag", countryFlags[next]); }} className={inputClass}>{countries.map((c) => <option key={c}>{c}</option>)}</select></Field>
                       <Field label="Год"><input type="number" value={selectedCar.year} disabled={!canEdit} onChange={(e) => handleUpdateCar("year", Number(e.target.value))} className={inputClass} /></Field>
                       <Field label="Двигатель"><select value={selectedCar.engine} disabled={!canEdit} onChange={(e) => handleUpdateCar("engine", e.target.value as EngineType)} className={inputClass}>{engines.map((e) => <option key={e}>{e}</option>)}</select></Field>
+                      <Field label="Состояние"><select value={selectedCar.condition ?? "С пробегом"} disabled={!canEdit} onChange={(e) => handleUpdateCar("condition", e.target.value as CarCondition)} className={inputClass}>{conditions.map((c) => <option key={c}>{c}</option>)}</select></Field>
                       <Field label="Цена под ключ"><input type="number" value={selectedCar.turnkey} disabled={!canEdit} onChange={(e) => handleUpdateCar("turnkey", Number(e.target.value))} className={inputClass} /></Field>
                       <Field label="Пробег"><input type="number" value={selectedCar.mileage} disabled={!canEdit} onChange={(e) => handleUpdateCar("mileage", Number(e.target.value))} className={inputClass} /></Field>
                       <Field label="URL фото"><input value={selectedCar.image} disabled={!canEdit} onChange={(e) => handleUpdateCar("image", e.target.value)} className={inputClass} /></Field>
                     </div>
                   </div>
                 </div>
+              </div>
+            )}
+            {activeTab === "inventory" && (
+              <div>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-2xl font-bold">Авто в наличии</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Отдельный список для публичной страницы «Авто в наличии».</p>
+                  </div>
+                  <Button
+                    disabled={!canEdit}
+                    onClick={() =>
+                      updateContent((c) => {
+                        const next = createCar(c.inventoryCars.length + 1, "stock");
+                        setSelectedInventoryCarId(next.id);
+                        return { ...c, inventoryCars: [...c.inventoryCars, { ...next, delivery: "В наличии", featured: true }] };
+                      })
+                    }
+                  >
+                    Добавить авто
+                  </Button>
+                </div>
+
+                {!selectedInventoryCar ? (
+                  <div className="rounded-3xl border border-dashed border-border bg-background p-8 text-center text-muted-foreground">
+                    Добавьте первое авто в наличии.
+                  </div>
+                ) : (
+                  <div className="grid gap-6 xl:grid-cols-[320px,1fr]">
+                    <div className="space-y-5">
+                      {countries.map((country) => (
+                        <div key={country}>
+                          <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">{country}</h3>
+                          {sortedInventoryCars.filter((car) => car.country === country).map((car) => (
+                            <button key={car.id} onClick={() => { setSelectedInventoryCarId(car.id); setInventoryPhotoPreview(""); }} className={`mb-2 w-full rounded-2xl border p-4 text-left ${selectedInventoryCarId === car.id ? "border-accent bg-accent/10" : "border-border hover:bg-secondary"}`}>
+                              <div className="font-semibold">{car.title}</div>
+                              <div className="text-sm text-muted-foreground">{car.condition ?? "С пробегом"} · ${car.turnkey.toLocaleString()}</div>
+                            </button>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-3xl border border-border bg-background p-5">
+                      <div className="mb-5 grid gap-4 md:grid-cols-[220px,1fr]">
+                        <div className="overflow-hidden rounded-2xl border border-border bg-muted">
+                          {(inventoryPhotoPreview || selectedInventoryCar.image) ? <img src={inventoryPhotoPreview || selectedInventoryCar.image} alt={selectedInventoryCar.title} className="aspect-[4/3] h-full w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted-foreground">Нет фото</div>}
+                        </div>
+                        <div className="rounded-2xl border border-dashed border-border bg-card p-4">
+                          <div className="font-semibold">Фото карточки</div>
+                          <input type="file" accept="image/*" disabled={!canEdit || uploadingInventoryPhoto} onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleUploadInventoryPhoto(file); e.target.value = ""; }} className="mt-4 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-accent-foreground" />
+                          {uploadingInventoryPhoto && <div className="mt-3 text-sm text-muted-foreground">Загружаю фото...</div>}
+                        </div>
+                      </div>
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <Field label="Название"><input value={selectedInventoryCar.title} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("title", e.target.value)} className={inputClass} /></Field>
+                        <Field label="Страна"><select value={selectedInventoryCar.country} disabled={!canEdit} onChange={(e) => { const next = e.target.value as CarCountry; handleUpdateInventoryCar("country", next); handleUpdateInventoryCar("flag", countryFlags[next]); }} className={inputClass}>{countries.map((c) => <option key={c}>{c}</option>)}</select></Field>
+                        <Field label="Состояние"><select value={selectedInventoryCar.condition ?? "С пробегом"} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("condition", e.target.value as CarCondition)} className={inputClass}>{conditions.map((c) => <option key={c}>{c}</option>)}</select></Field>
+                        <Field label="Год"><input type="number" value={selectedInventoryCar.year} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("year", Number(e.target.value))} className={inputClass} /></Field>
+                        <Field label="Двигатель"><select value={selectedInventoryCar.engine} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("engine", e.target.value as EngineType)} className={inputClass}>{engines.map((e) => <option key={e}>{e}</option>)}</select></Field>
+                        <Field label="Цена под ключ"><input type="number" value={selectedInventoryCar.turnkey} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("turnkey", Number(e.target.value))} className={inputClass} /></Field>
+                        <Field label="Цена за рубежом"><input type="number" value={selectedInventoryCar.priceAbroad} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("priceAbroad", Number(e.target.value))} className={inputClass} /></Field>
+                        <Field label="Пробег"><input type="number" value={selectedInventoryCar.mileage} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("mileage", Number(e.target.value))} className={inputClass} /></Field>
+                        <Field label="Статус/срок"><input value={selectedInventoryCar.delivery} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("delivery", e.target.value)} placeholder="В наличии / Под заказ / 7 дней" className={inputClass} /></Field>
+                        <Field label="URL фото"><input value={selectedInventoryCar.image} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("image", e.target.value)} className={inputClass} /></Field>
+                        <label className="flex items-center gap-2 text-sm font-semibold">
+                          <input disabled={!canEdit} type="checkbox" checked={selectedInventoryCar.published} onChange={(e) => handleUpdateInventoryCar("published", e.target.checked)} />
+                          Показывать на сайте
+                        </label>
+                        <label className="flex items-center gap-2 text-sm font-semibold">
+                          <input disabled={!canEdit} type="checkbox" checked={selectedInventoryCar.featured} onChange={(e) => handleUpdateInventoryCar("featured", e.target.checked)} />
+                          Выделить
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             {activeTab === "content" && (

@@ -18,22 +18,52 @@ const defaultAdmin = (): CmsUser => {
 const canUseStorage = () => typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 export const getSeedContent = () => JSON.parse(JSON.stringify(createSeedContent())) as CmsContent;
 
+const isUsableCmsImage = (image?: string) => {
+  const src = image?.trim() ?? "";
+  return Boolean(src && !src.startsWith("/src/") && !src.startsWith("blob:") && !src.includes("localhost"));
+};
+
+const normalizeNavHref = (item: { id: string; href: string }) => {
+  if (item.id === "calculator" && (item.href === "#calculator" || item.href === "/#calculator")) return "/calculator";
+  if (item.id === "inventory") return "/in-stock";
+  return item.href;
+};
+
+const legacyBrandTagline = "Korea • China • USA";
+const legacyFooterIntro = "Импорт автомобилей под ключ из Кореи, Китая и США. Прозрачные цены, проверенные авто, поддержка на каждом этапе.";
+const legacyHeroImageAlt = "Премиальные автомобили из Кореи, Китая и США";
+const legacyHeroEyebrow = "Авто из Кореи, Китая и США";
+const legacyHeroSubhead = "Подберем 3-5 вариантов под бюджет, проверим историю и покажем расходы до оплаты.";
+const legacyCarsHeading = "Примеры авто, которые мы привозим";
+
 export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent => {
   const seed = getSeedContent();
+  const savedNavigation = content.navigation ?? [];
   return {
     ...seed,
     ...content,
     siteSettings: {
       ...seed.siteSettings,
       ...content.siteSettings,
+      brandTagline:
+        content.siteSettings?.brandTagline === legacyBrandTagline ? seed.siteSettings.brandTagline : (content.siteSettings?.brandTagline ?? seed.siteSettings.brandTagline),
+      footerIntro:
+        content.siteSettings?.footerIntro === legacyFooterIntro ? seed.siteSettings.footerIntro : (content.siteSettings?.footerIntro ?? seed.siteSettings.footerIntro),
       legalLinks:
         content.siteSettings?.legalLinks && content.siteSettings.legalLinks.length > 0
           ? content.siteSettings.legalLinks
           : seed.siteSettings.legalLinks,
     },
-    navigation: (content.navigation ?? seed.navigation).map((item) =>
-      item.id === "calculator" && (item.href === "#calculator" || item.href === "/#calculator") ? { ...item, href: "/calculator" } : item,
-    ),
+    navigation: [
+      ...seed.navigation.map((seedItem) => {
+        const saved = savedNavigation.find((item) => item.id === seedItem.id);
+        const item = { ...seedItem, ...saved };
+        return { ...item, href: normalizeNavHref(item) };
+      }),
+      ...savedNavigation
+        .filter((item) => !seed.navigation.some((seedItem) => seedItem.id === item.id))
+        .map((item) => ({ ...item, href: normalizeNavHref(item) })),
+    ],
     mobileStickyCta: {
       ...seed.mobileStickyCta,
       ...content.mobileStickyCta,
@@ -45,8 +75,10 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
     hero: {
       ...seed.hero,
       ...content.hero,
-      image: content.hero?.image?.trim() ? content.hero.image : seed.hero.image,
-      imageAlt: content.hero?.imageAlt?.trim() ? content.hero.imageAlt : seed.hero.imageAlt,
+      image: isUsableCmsImage(content.hero?.image) ? content.hero?.image ?? seed.hero.image : seed.hero.image,
+      imageAlt: !content.hero?.imageAlt?.trim() || content.hero.imageAlt === legacyHeroImageAlt ? seed.hero.imageAlt : content.hero.imageAlt,
+      eyebrow: content.hero?.eyebrow === legacyHeroEyebrow ? seed.hero.eyebrow : (content.hero?.eyebrow ?? seed.hero.eyebrow),
+      subhead: content.hero?.subhead === legacyHeroSubhead ? seed.hero.subhead : (content.hero?.subhead ?? seed.hero.subhead),
       primaryCta: {
         ...seed.hero.primaryCta,
         ...content.hero?.primaryCta,
@@ -60,7 +92,15 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
     sectionHeadings: {
       ...seed.sectionHeadings,
       ...content.sectionHeadings,
-      cars: { ...seed.sectionHeadings.cars, ...content.sectionHeadings?.cars },
+      cars: {
+        ...seed.sectionHeadings.cars,
+        ...content.sectionHeadings?.cars,
+        heading:
+          content.sectionHeadings?.cars?.heading === legacyCarsHeading
+            ? seed.sectionHeadings.cars.heading
+            : (content.sectionHeadings?.cars?.heading ?? seed.sectionHeadings.cars.heading),
+      },
+      inventory: { ...seed.sectionHeadings.inventory, ...content.sectionHeadings?.inventory },
     },
     contacts: { ...seed.contacts, ...content.contacts },
     calculator: {
@@ -71,7 +111,11 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
           ? content.calculator.destinations
           : seed.calculator.destinations,
     },
-    cars: content.cars ?? seed.cars,
+    cars: (content.cars ?? seed.cars).map((car) => ({ ...car, condition: car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый") })),
+    inventoryCars: (content.inventoryCars ?? seed.inventoryCars).map((car) => ({
+      ...car,
+      condition: car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый"),
+    })),
     countries: seed.countries.map((seedCountry) => {
       const saved = content.countries?.find((c) => c.id === seedCountry.id);
       if (!saved) return seedCountry;

@@ -1,9 +1,10 @@
-export const CMS_SCHEMA_VERSION = 1;
+export const CMS_SCHEMA_VERSION = 2;
 
 export type CmsRole = "admin" | "editor" | "viewer";
 export type CmsSaveStatus = "idle" | "saving" | "saved" | "error";
-export type CarCountry = "Корея" | "Китай" | "США";
+export type CarCountry = "Корея" | "Китай" | "США" | "Европа" | "ОАЭ";
 export type EngineType = "Бензин" | "Дизель" | "Гибрид" | "Электро";
+export type CarCondition = "Новый" | "С пробегом";
 
 export type CmsUser = {
   id: string;
@@ -51,6 +52,7 @@ export type CarListing = {
   turnkey: number;
   mileage: number;
   engine: EngineType;
+  condition?: CarCondition;
   image: string;
   delivery: string;
   published: boolean;
@@ -86,7 +88,7 @@ export type CalculatorSettings = {
 };
 
 export type ImportCountry = {
-  id: "korea" | "china" | "usa";
+  id: "korea" | "china" | "usa" | "europe" | "uae";
   flag: string;
   name: string;
   image: string;
@@ -134,6 +136,7 @@ export type CmsContent = {
   };
   sectionHeadings: {
     cars: { kicker: string; heading: string };
+    inventory: { kicker: string; heading: string };
   };
   contacts: {
     kicker: string;
@@ -158,6 +161,7 @@ export type CmsContent = {
     successText: string;
   };
   cars: CarListing[];
+  inventoryCars: CarListing[];
   countries: ImportCountry[];
   calculator: CalculatorSettings;
 };

@@ -6,7 +6,7 @@ import { Gauge, Fuel, MapPin, type LucideIcon } from "lucide-react";
 import { useCms } from "@/lib/cms/useCms";
 import { type CarCountry } from "@/lib/cms/types";
 
-const COUNTRIES = ["Корея", "Китай", "США"] as const satisfies readonly CarCountry[];
+const COUNTRIES = ["Корея", "Китай", "США", "Европа", "ОАЭ"] as const satisfies readonly CarCountry[];
 const FILTERS = ["Все", ...COUNTRIES] as const;
 const ENGINES = ["Все", "Бензин", "Дизель", "Гибрид", "Электро"] as const;
 type CountryFilter = (typeof FILTERS)[number];
@@ -15,6 +15,8 @@ const COUNTRY_FLAGS: Record<CarCountry, string> = {
   Корея: "kr",
   Китай: "cn",
   США: "us",
+  Европа: "eu",
+  ОАЭ: "ae",
 };
 
 export const Cars = () => {
@@ -38,7 +40,7 @@ export const Cars = () => {
     () =>
       COUNTRIES.reduce<Record<CarCountry, number>>(
         (counts, item) => ({ ...counts, [item]: publishedCars.filter((car) => car.country === item).length }),
-        { Корея: 0, Китай: 0, США: 0 },
+        { Корея: 0, Китай: 0, США: 0, Европа: 0, ОАЭ: 0 },
       ),
     [publishedCars],
   );
@@ -69,7 +71,7 @@ export const Cars = () => {
             <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">{heading.kicker}</div>
             <h1 className="text-balance text-4xl font-bold lg:text-6xl">{heading.heading}</h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-              Сравните машины по стране, двигателю, бюджету и сроку доставки. Это реальные ориентиры для первого расчета.
+              Сравните новые авто и машины с пробегом по стране, двигателю, бюджету и сроку доставки. Это реальные ориентиры для первого расчета.
             </p>
           </div>
           <div className="rounded-3xl border border-border bg-card px-5 py-4 text-right shadow-soft">
@@ -79,9 +81,9 @@ export const Cars = () => {
         </div>
 
         <div className="mb-8 rounded-[2rem] border border-border bg-card p-4 shadow-card lg:p-6">
-          <div className="grid gap-5 lg:grid-cols-[1.15fr,0.85fr]">
+              <div className="grid gap-5 lg:grid-cols-[1.2fr,0.8fr]">
             <FilterGroup label="Страна">
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
                 {FILTERS.map((item) => (
                   <CountryChip
                     key={item}
@@ -142,14 +144,14 @@ export const Cars = () => {
                   <Flag country={c.country} className="h-5 w-7" />
                 </div>
                 <div className="absolute top-3 right-3 bg-gradient-gold text-accent-foreground rounded-full px-3 py-1.5 text-xs font-bold">
-                  {c.engine}
+                  {c.condition ?? (c.mileage > 0 ? "С пробегом" : "Новый")}
                 </div>
               </div>
               <div className="p-6">
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div>
                     <h3 className="text-xl font-bold">{c.title}</h3>
-                    <div className="text-sm text-muted-foreground">{c.year} год</div>
+                    <div className="text-sm text-muted-foreground">{c.year} год · {c.country}</div>
                   </div>
                   <div className="text-right">
                     <div className="text-xs text-muted-foreground">от</div>

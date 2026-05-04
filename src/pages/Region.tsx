@@ -10,12 +10,14 @@ import { useCms } from "@/lib/cms/useCms";
 import { type CarCountry } from "@/lib/cms/types";
 import { appHref } from "@/lib/routes";
 
-const regionBySlug = { korea: "Корея", china: "Китай", usa: "США" } as const;
+const regionBySlug = { korea: "Корея", china: "Китай", usa: "США", europe: "Европа", uae: "ОАЭ" } as const;
 
 const COUNTRY_FLAG_CODE: Record<CarCountry, string> = {
   Корея: "kr",
   Китай: "cn",
   США: "us",
+  Европа: "eu",
+  ОАЭ: "ae",
 };
 
 const BENEFIT_ICONS: LucideIcon[] = [FileCheck, Sparkles, Timer];
@@ -137,7 +139,7 @@ const Region = () => {
               <div>
                 <h2 className="text-3xl font-bold lg:text-5xl">Каталог по этой стране</h2>
                 <p className="mt-3 max-w-xl text-muted-foreground">
-                  Ниже только авто из направления «{countryName}». Цены ориентировочные — финальный расчет после осмотра лота и курса.
+                  Ниже новые и б/у авто из направления «{countryName}». Цены ориентировочные — финальный расчет после осмотра лота и курса.
                 </p>
               </div>
               <Button asChild variant="goldOutline" className="transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
@@ -171,13 +173,15 @@ const Region = () => {
                       <div className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-soft backdrop-blur-md">
                         <img src={`https://flagcdn.com/${flagCode}.svg`} alt="" width={28} height={20} className="h-5 w-7 rounded-[3px] object-cover shadow-sm" aria-hidden />
                       </div>
-                      <div className="absolute right-3 top-3 rounded-full bg-gradient-gold px-3 py-1.5 text-xs font-bold text-accent-foreground">{car.engine}</div>
+                      <div className="absolute right-3 top-3 rounded-full bg-gradient-gold px-3 py-1.5 text-xs font-bold text-accent-foreground">
+                        {car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый")}
+                      </div>
                     </div>
                     <div className="p-6">
                       <div className="mb-4 flex justify-between gap-3">
                         <div>
                           <h3 className="text-xl font-bold">{car.title}</h3>
-                          <p className="text-sm text-muted-foreground">{car.year} год</p>
+                          <p className="text-sm text-muted-foreground">{car.year} год · {car.engine}</p>
                         </div>
                         <div className="text-right">
                           <div className="text-xs text-muted-foreground">под ключ</div>

@@ -5,10 +5,10 @@ import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 const CarsPage = () => {
   useEffect(() => {
-    document.title = "Примеры авто — PK Motors";
+    document.title = "Примеры новых и б/у авто — PK Motors";
     const meta = document.querySelector('meta[name="description"]') || document.createElement("meta");
     meta.setAttribute("name", "description");
-    meta.setAttribute("content", "Примеры автомобилей из Кореи, Китая и США с фильтром по стране, типу двигателя, цене и срокам доставки.");
+    meta.setAttribute("content", "Примеры новых автомобилей и авто с пробегом из Кореи, Китая, США, Европы и ОАЭ с фильтром по стране, двигателю, цене и срокам.");
     document.head.appendChild(meta);
   }, []);
 

@@ -1,10 +1,14 @@
+import type { MouseEvent } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import korea from "@/assets/country-korea.jpg";
 import china from "@/assets/country-china.jpg";
 import usa from "@/assets/country-usa.jpg";
+import europe from "@/assets/car-bmw.jpg";
+import uae from "@/assets/hero.jpg";
 import { Button } from "@/components/ui/button";
+import { scrollToAnchorCentered } from "@/lib/scrollAnchor";
 
 const countries = [
   {
@@ -31,69 +35,124 @@ const countries = [
     desc: "Широкий выбор авто с аукционов, возможность покупки по выгодной цене, включая премиальные и редкие модели.",
     brands: ["Tesla", "BMW", "Mercedes-Benz", "Ford", "Toyota"],
   },
+  {
+    id: "europe",
+    flagCode: "eu",
+    name: "Авто из Европы",
+    img: europe,
+    desc: "Новые и б/у автомобили от дилеров и проверенных площадок: премиум, универсалы, дизельные версии и редкие комплектации.",
+    brands: ["BMW", "Mercedes-Benz", "Audi", "Volvo", "Porsche"],
+  },
+  {
+    id: "uae",
+    flagCode: "ae",
+    name: "Авто из ОАЭ",
+    img: uae,
+    desc: "Свежие автомобили, SUV и премиум-комплектации из шоурумов и дилерских складов с быстрым резервом.",
+    brands: ["Toyota", "Lexus", "BMW", "Mercedes-Benz", "Range Rover"],
+  },
 ];
 
-export const Countries = () => (
-  <section className="py-12 lg:py-16 bg-surface-dark">
-    <div className="container">
-      <div className="max-w-3xl mb-8">
-        <div className="text-accent text-xs uppercase tracking-[0.3em] mb-4">Страны импорта</div>
-        <h2 className="text-on-dark text-4xl lg:text-5xl font-bold text-balance">
-          Три рынка — одна команда под ключ
-        </h2>
-      </div>
+export const Countries = () => {
+  const handleMinskSelectionClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    if (!scrollToAnchorCentered("#contacts", "smooth")) return;
+    window.history.pushState(null, "", "/#contacts");
+  };
 
-      <div className="grid gap-6 lg:grid-cols-3 lg:items-stretch">
-        {countries.map((c, i) => (
-          <motion.div
-            key={c.id}
-            id={c.id}
-            initial={{ opacity: 0, y: 40 }}
+  return (
+    <section className="bg-surface-dark py-12 lg:py-16">
+      <div className="container">
+        <div className="mb-8 max-w-3xl">
+          <div className="max-w-3xl">
+            <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">Страны импорта</div>
+            <h2 className="text-balance text-4xl font-bold text-on-dark lg:text-5xl">
+              Выберите направление, а расчет мы соберем под ваш бюджет
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-6 xl:items-stretch">
+          {countries.map((c, i) => (
+            <motion.article
+              key={c.id}
+              id={c.id}
+              initial={{ opacity: 0, y: 32 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.38, delay: i * 0.05, ease: "easeOut" }}
+              className="group flex h-full flex-col overflow-hidden rounded-3xl border border-white/5 bg-surface-elevated transition-all duration-200 hover:-translate-y-1 hover:border-accent/40 xl:col-span-2"
+            >
+              <div className="relative h-56 shrink-0 overflow-hidden">
+                <img src={c.img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" aria-hidden />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                <div className="absolute left-4 top-4 flex items-center justify-center rounded-xl bg-black/55 px-2 py-1.5 shadow-soft ring-1 ring-white/15 backdrop-blur-md">
+                  <img
+                    src={`https://flagcdn.com/${c.flagCode}.svg`}
+                    alt=""
+                    width={36}
+                    height={27}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-6 w-9 rounded-[4px] object-cover shadow-sm"
+                    aria-hidden
+                  />
+                </div>
+                <h3 className="absolute bottom-4 left-5 pr-5 text-2xl font-bold text-on-dark">{c.name}</h3>
+              </div>
+              <div className="flex flex-1 flex-col gap-5 p-6">
+                <p className="shrink-0 text-on-dark/70">{c.desc}</p>
+                <div className="flex min-h-0 flex-1 flex-wrap content-start gap-2">
+                  {c.brands.map((b) => (
+                    <span key={b} className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-on-dark/85">
+                      {b}
+                    </span>
+                  ))}
+                </div>
+                <div className="flex shrink-0 justify-center pt-1">
+                  <Button asChild variant="hero" size="sm" className="min-w-36 transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
+                    <Link to={`/${c.id}`} className="inline-flex items-center justify-center gap-1 text-center">
+                      Смотреть <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </motion.article>
+          ))}
+          <motion.article
+            initial={{ opacity: 0, y: 32 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.6, delay: i * 0.1 }}
-            className="group flex h-full flex-col overflow-hidden rounded-3xl border border-white/5 bg-surface-elevated transition-all hover:border-accent/40"
+            transition={{ duration: 0.38, delay: countries.length * 0.05, ease: "easeOut" }}
+            className="flex h-full flex-col justify-between rounded-3xl border border-accent/25 bg-[linear-gradient(135deg,rgba(255,255,255,0.1),rgba(255,255,255,0.035))] p-6 shadow-elevated xl:col-span-2"
           >
-            <div className="relative h-56 shrink-0 overflow-hidden">
-              <img src={c.img} alt={c.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-              <div className="absolute top-4 left-4 flex items-center justify-center rounded-xl bg-black/50 px-2 py-1.5 shadow-soft ring-1 ring-white/15 backdrop-blur-md">
-                <img
-                  src={`https://flagcdn.com/${c.flagCode}.svg`}
-                  alt=""
-                  width={36}
-                  height={27}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-6 w-9 rounded-[4px] object-cover shadow-sm"
-                  aria-hidden
-                />
+            <div>
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.22em] text-accent">
+                <MapPin className="h-4 w-4" aria-hidden />
+                Минск
               </div>
-              <h3 className="absolute bottom-4 left-5 text-on-dark text-2xl font-bold">{c.name}</h3>
-            </div>
-            <div className="flex flex-1 flex-col gap-5 p-6">
-              <p className="shrink-0 text-on-dark/70">{c.desc}</p>
-              <div className="flex min-h-0 flex-1 flex-wrap content-start gap-2">
-                {c.brands.map((b) => (
-                  <span key={b} className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-on-dark/85">
-                    {b}
-                  </span>
+              <h3 className="text-balance text-2xl font-bold text-on-dark">
+                Подобрать б/у или новое авто в Минске
+              </h3>
+              <p className="mt-3 text-sm leading-6 text-on-dark/65">
+                Сравним наличие в Минске, ближайшие поставки и зарубежные площадки. Покажем, где покупка получается разумнее по цене, срокам и рискам.
+              </p>
+              <div className="mt-5 grid gap-2 text-sm text-on-dark/75">
+                {["Проверка истории и документов до оплаты", "Расчет полной цены с доставкой и оформлением", "Подбор новых авто и машин с пробегом"].map((item) => (
+                  <div key={item} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5">
+                    {item}
+                  </div>
                 ))}
               </div>
-              <div className="flex shrink-0 gap-2 pt-1">
-                <Button asChild variant="hero" size="sm" className="flex-1 transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-                  <Link to={`/${c.id}`} className="inline-flex items-center justify-center gap-1">
-                    Смотреть <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
-                </Button>
-                <Button asChild variant="darkOutline" size="sm" className="flex-1 transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-                  <Link to="/calculator">Рассчитать</Link>
-                </Button>
-              </div>
             </div>
-          </motion.div>
-        ))}
+            <Button asChild variant="hero" size="sm" className="mt-6 w-full transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
+              <a href="#contacts" onClick={handleMinskSelectionClick}>
+                Подобрать авто
+              </a>
+            </Button>
+          </motion.article>
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};

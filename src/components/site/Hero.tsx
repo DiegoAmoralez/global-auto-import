@@ -15,11 +15,17 @@ const badges = [
   { icon: UserCheck, label: "Персональный менеджер" },
 ];
 
+const resolveHeroImage = (image: string) => {
+  const src = image.trim();
+  if (!src || src.startsWith("/src/") || src.startsWith("blob:") || src.includes("localhost")) return defaultHeroImage;
+  return src;
+};
+
 export const Hero = () => {
   const { content } = useCms();
   const primaryHref = appHref(content.hero.primaryCta.href);
   const secondaryHref = appHref(content.hero.secondaryCta.href);
-  const heroImage = content.hero.image.trim() || defaultHeroImage;
+  const heroImage = resolveHeroImage(content.hero.image);
 
   const handleInPageHashClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     const hash = href.startsWith("/#") ? href.slice(2) : href.startsWith("#") ? href.slice(1) : "";
@@ -37,6 +43,11 @@ export const Hero = () => {
         className="absolute inset-0 h-full w-full object-cover opacity-70"
         width={1920}
         height={1080}
+        onError={(event) => {
+          if (event.currentTarget.dataset.fallbackApplied) return;
+          event.currentTarget.dataset.fallbackApplied = "true";
+          event.currentTarget.src = defaultHeroImage;
+        }}
       />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.74)_38%,rgba(0,0,0,0.35)_72%,rgba(0,0,0,0.62)_100%)]" />
       <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black via-black/65 to-transparent" />

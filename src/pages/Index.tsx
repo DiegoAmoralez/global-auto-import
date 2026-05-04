@@ -14,12 +14,12 @@ import { useEffect } from "react";
 
 const Index = () => {
   useEffect(() => {
-    document.title = "PK Motors — Авто из Кореи, Китая и США под ключ";
+    document.title = "PK Motors — новые и б/у авто из Кореи, Китая, США, Европы и ОАЭ";
     const meta = document.querySelector('meta[name="description"]') || document.createElement("meta");
     meta.setAttribute("name", "description");
     meta.setAttribute(
       "content",
-      "Импорт автомобилей из Кореи, Китая и США под ключ. Прозрачный расчет, проверка истории, доставка и оформление. Персональный менеджер."
+      "Импорт новых автомобилей и авто с пробегом из Кореи, Китая, США, Европы и ОАЭ под ключ. Прозрачный расчет, проверка истории, доставка и оформление."
     );
     document.head.appendChild(meta);
   }, []);

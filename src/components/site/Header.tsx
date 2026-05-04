@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { Menu, X, Phone } from "lucide-react";
+import { ChevronDown, Menu, X, Phone } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import logo from "@/assets/logo.jpg";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,11 @@ const REGION_PAGE_PATHS: Record<string, string> = {
   korea: "/korea",
   china: "/china",
   usa: "/usa",
+  europe: "/europe",
+  uae: "/uae",
 };
+
+const HIDDEN_HEADER_ITEM_IDS = new Set(["cars", "contacts"]);
 
 export const Header = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -20,15 +24,18 @@ export const Header = () => {
   const navigate = useNavigate();
   const { content } = useCms();
   const navItems = content.navigation
-    .filter((item) => item.visible && item.id !== "home" && item.href !== "/")
+    .filter((item) => item.visible && item.id !== "home" && item.href !== "/" && !HIDDEN_HEADER_ITEM_IDS.has(item.id))
     .map((item) => {
       if (item.id === "cars") return { ...item, href: "/cars" };
+      if (item.id === "inventory") return { ...item, href: "/in-stock" };
       if (item.id === "calculator") return { ...item, href: "/calculator" };
       const regionPath = REGION_PAGE_PATHS[item.id];
       if (regionPath) return { ...item, href: regionPath };
       return item;
     })
     .sort((a, b) => a.sortOrder - b.sortOrder);
+  const regionNavItems = navItems.filter((item) => item.id in REGION_PAGE_PATHS);
+  const mainNavItems = navItems.filter((item) => !(item.id in REGION_PAGE_PATHS));
   const brandName = content.siteSettings.brandName.replace(/\s+/g, "");
   const headerCta = content.hero.primaryCta;
   const headerCtaHref = appHref(headerCta.href);
@@ -69,33 +76,50 @@ export const Header = () => {
   }, []);
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 px-3 pt-3 transition-all duration-300">
-      <div className={`container flex h-16 items-center justify-between rounded-2xl border backdrop-blur-xl transition-all duration-300 ${scrolled ? "border-border/80 bg-background/95 shadow-card" : "border-white/70 bg-background/90 shadow-soft"}`}>
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-all duration-300">
+      <div className={`container flex h-14 items-center justify-between rounded-2xl border backdrop-blur-xl transition-all duration-300 lg:h-16 ${scrolled ? "border-border/80 bg-background/95 shadow-card" : "border-white/70 bg-background/90 shadow-soft"}`}>
         <Link
           to="/"
           onClick={handleLogoClick}
           aria-label="На главную"
-          className="flex items-center gap-3 rounded-xl outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex items-center gap-2 rounded-xl outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <img src={logo} alt="" className="h-10 w-10 rounded-xl object-cover" aria-hidden />
+          <img src={logo} alt="" className="h-9 w-9 rounded-xl object-cover" aria-hidden />
           <div className="hidden sm:block leading-tight">
-            <div className="font-bold tracking-wide text-foreground">{brandName}</div>
-            <div className="text-[11px] text-muted-foreground uppercase tracking-[0.2em]">{content.siteSettings.brandTagline}</div>
+            <div className="text-sm font-bold tracking-wide text-foreground">{brandName}</div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Авто под ключ</div>
           </div>
         </Link>
 
-        <nav className="hidden xl:flex items-center gap-5">
-          {navItems.map((n) =>
+        <nav className="hidden items-center gap-2 xl:flex">
+          {regionNavItems.length > 0 && (
+            <div className="group relative">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground"
+              >
+                Направления <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" aria-hidden />
+              </button>
+              <div className="invisible absolute left-0 top-full z-50 min-w-44 translate-y-2 rounded-2xl border border-border bg-card p-2 opacity-0 shadow-elevated ring-1 ring-black/10 transition-all duration-200 ease-out group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100">
+                {regionNavItems.map((n) => (
+                  <Link key={n.href} to={n.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+                    {n.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+          {mainNavItems.map((n) =>
             n.href.startsWith("/") ? (
-              <Link key={n.href} to={n.href} className="rounded-full px-1 py-2 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground">{n.label}</Link>
+              <Link key={n.href} to={n.href} className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">{n.label}</Link>
             ) : (
-              <a key={n.href} href={n.href} onClick={(event) => { event.preventDefault(); handleHashClick(n.href); }} className="rounded-full px-1 py-2 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground">{n.label}</a>
+              <a key={n.href} href={n.href} onClick={(event) => { event.preventDefault(); handleHashClick(n.href); }} className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">{n.label}</a>
             ),
           )}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
-          <a href={content.siteSettings.phoneHref} className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm">
+        <div className="hidden items-center gap-2 md:flex">
+          <a href={content.siteSettings.phoneHref} className="hidden items-center gap-2 text-sm text-muted-foreground hover:text-foreground 2xl:flex">
             <Phone className="h-4 w-4" /> {content.siteSettings.phone}
           </a>
           <Button asChild variant="hero" size="sm">
@@ -128,7 +152,12 @@ export const Header = () => {
       {open && (
         <div className="container mt-2 rounded-2xl border border-border bg-background/95 py-4 shadow-card backdrop-blur-xl xl:hidden">
           <div className="flex flex-col gap-1">
-            {navItems.map((n) =>
+            {regionNavItems.length > 0 && <div className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">Направления</div>}
+            {regionNavItems.map((n) => (
+              <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</Link>
+            ))}
+            {mainNavItems.length > 0 && <div className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">Меню</div>}
+            {mainNavItems.map((n) =>
               n.href.startsWith("/") ? (
                 <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</Link>
               ) : (

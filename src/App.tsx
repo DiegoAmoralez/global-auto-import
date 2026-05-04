@@ -9,6 +9,7 @@ import { PageTransition } from "@/components/site/PageTransition";
 import Admin from "./pages/Admin.tsx";
 import CalculatorPage from "./pages/CalculatorPage.tsx";
 import CarsPage from "./pages/CarsPage.tsx";
+import InStockPage from "./pages/InStockPage.tsx";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Region from "./pages/Region.tsx";
@@ -27,6 +28,7 @@ const App = () => (
             <Route element={<PageTransition />}>
               <Route path="/" element={<Index />} />
               <Route path="/cars" element={<CarsPage />} />
+              <Route path="/in-stock" element={<InStockPage />} />
               <Route path="/calculator" element={<CalculatorPage />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/:slug" element={<Region />} />

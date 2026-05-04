@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCms } from "@/lib/cms/useCms";
+import { scrollToAnchorCentered } from "@/lib/scrollAnchor";
 
 const RATES: Record<string, number> = { USD: 1, EUR: 1.08, KRW: 0.00073, CNY: 0.14 };
 
@@ -132,6 +133,11 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
     setLeadStep("success");
   };
 
+  const handleScrollToContacts = () => {
+    if (!scrollToAnchorCentered("#contacts", "smooth")) return;
+    window.history.pushState(null, "", "/#contacts");
+  };
+
   const customsRowLabel = result.preferentialApplied
     ? "Таможенные платежи (льготный режим)"
     : "Таможенные платежи";
@@ -158,7 +164,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {["Корея", "Китай", "США"].map((c) => (
+                    {["Корея", "Китай", "США", "Европа", "ОАЭ"].map((c) => (
                       <SelectItem key={c} value={c}>
                         {c}
                       </SelectItem>
@@ -321,11 +327,19 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
               </p>
 
               <div className="mt-6 flex flex-col gap-3">
-                <Button type="button" onClick={handleOpenLeadModal} variant="hero" size="lg">
+                <Button type="button" onClick={handleOpenLeadModal} variant="hero" size="lg" className="w-full px-10">
                   Отправить расчет менеджеру
                 </Button>
-                <Button asChild variant="darkOutline" size="lg">
-                  <Link to="/#contacts">Получить точное предложение</Link>
+                <Button asChild variant="darkOutline" size="lg" className="w-full px-10">
+                  <Link
+                    to="/#contacts"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      handleScrollToContacts();
+                    }}
+                  >
+                    Получить точное предложение
+                  </Link>
                 </Button>
               </div>
             </div>

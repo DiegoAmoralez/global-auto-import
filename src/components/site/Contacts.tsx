@@ -66,17 +66,22 @@ export const Contacts = () => {
               <div className="space-y-4">
                 <DarkField label="Имя"><Input required className="bg-white/5 border-white/10 text-on-dark" /></DarkField>
                 <DarkField label="Телефон"><Input required type="tel" className="bg-white/5 border-white/10 text-on-dark" /></DarkField>
+                <DarkField label="Модель автомобиля">
+                  <Input placeholder="Например, BMW X5 или Zeekr 001" className="bg-white/5 border-white/10 text-on-dark" />
+                </DarkField>
                 <DarkField label={contacts.countryLabel}>
                   <Select>
                     <SelectTrigger className="bg-white/5 border-white/10 text-on-dark"><SelectValue placeholder={contacts.countryPlaceholder} /></SelectTrigger>
                     <SelectContent>
-                      {["Корея", "Китай", "США", "Не определился"].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                      {["Корея", "Китай", "США", "Европа", "ОАЭ", "Не определился"].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </DarkField>
                 <DarkField label={contacts.budgetLabel}><Input type="number" placeholder={contacts.budgetPlaceholder} className="bg-white/5 border-white/10 text-on-dark" /></DarkField>
                 <DarkField label={contacts.commentLabel}><Textarea rows={4} className="bg-white/5 border-white/10 text-on-dark" /></DarkField>
-                <Button type="submit" variant="hero" size="lg" className="w-full">{contacts.submitLabel}</Button>
+                <Button type="submit" variant="hero" size="xl" className="mt-2 w-full text-base shadow-gold">
+                  {contacts.submitLabel}
+                </Button>
               </div>
             )}
           </form>
