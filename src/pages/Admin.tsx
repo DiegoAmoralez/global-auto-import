@@ -78,11 +78,14 @@ const createCar = (sortOrder: number, prefix = "car"): CarListing => ({
   engine: "Бензин",
   condition: "С пробегом",
   image: "",
+  images: [],
   delivery: "30-45 дней",
   published: true,
   featured: false,
   sortOrder,
 });
+
+const getCarPhotos = (car: CarListing) => Array.from(new Set([car.image, ...(car.images ?? [])].map((image) => image.trim()).filter(Boolean)));
 
 const Admin = () => {
   const { content, users, currentUser, role, canEdit, canAdmin, isAuthenticated, login, logout, createUser, deleteUser, updateContent } = useCms();
@@ -126,15 +129,24 @@ const Admin = () => {
     }));
   };
 
-  const handleUploadCarPhoto = async (file: File) => {
+  const handleUploadCarPhotos = async (files: File[]) => {
     if (!selectedCar) return;
-    setPhotoPreview(URL.createObjectURL(file));
+    if (files.length === 0) return;
+    const carId = selectedCar.id;
+    setPhotoPreview(URL.createObjectURL(files[0]));
     setUploadingPhoto(true);
     try {
-      const url = await uploadCmsImage(file);
-      handleUpdateCar("image", url);
-      setPhotoPreview(url);
-      toast({ title: "Фото загружено", description: "Ссылка сохранена в карточке." });
+      const urls = await Promise.all(files.map((file) => uploadCmsImage(file)));
+      updateContent((current) => ({
+        ...current,
+        cars: current.cars.map((car) => {
+          if (car.id !== carId) return car;
+          const images = Array.from(new Set([...getCarPhotos(car), ...urls]));
+          return { ...car, image: car.image || images[0] || "", images };
+        }),
+      }));
+      setPhotoPreview(urls[0]);
+      toast({ title: "Фото загружены", description: `Добавлено фото: ${urls.length}.` });
     } catch (error: unknown) {
       const description =
         error && typeof error === "object" && "message" in error && typeof (error as { message: unknown }).message === "string"
@@ -146,15 +158,24 @@ const Admin = () => {
     }
   };
 
-  const handleUploadInventoryPhoto = async (file: File) => {
+  const handleUploadInventoryPhotos = async (files: File[]) => {
     if (!selectedInventoryCar) return;
-    setInventoryPhotoPreview(URL.createObjectURL(file));
+    if (files.length === 0) return;
+    const carId = selectedInventoryCar.id;
+    setInventoryPhotoPreview(URL.createObjectURL(files[0]));
     setUploadingInventoryPhoto(true);
     try {
-      const url = await uploadCmsImage(file);
-      handleUpdateInventoryCar("image", url);
-      setInventoryPhotoPreview(url);
-      toast({ title: "Фото загружено", description: "Ссылка сохранена в карточке авто в наличии." });
+      const urls = await Promise.all(files.map((file) => uploadCmsImage(file)));
+      updateContent((current) => ({
+        ...current,
+        inventoryCars: current.inventoryCars.map((car) => {
+          if (car.id !== carId) return car;
+          const images = Array.from(new Set([...getCarPhotos(car), ...urls]));
+          return { ...car, image: car.image || images[0] || "", images };
+        }),
+      }));
+      setInventoryPhotoPreview(urls[0]);
+      toast({ title: "Фото загружены", description: `Добавлено фото: ${urls.length}.` });
     } catch (error: unknown) {
       const description =
         error && typeof error === "object" && "message" in error && typeof (error as { message: unknown }).message === "string"
@@ -164,6 +185,34 @@ const Admin = () => {
     } finally {
       setUploadingInventoryPhoto(false);
     }
+  };
+
+  const handleDeleteCarPhoto = (url: string) => {
+    if (!selectedCar) return;
+    const carId = selectedCar.id;
+    updateContent((current) => ({
+      ...current,
+      cars: current.cars.map((car) => {
+        if (car.id !== carId) return car;
+        const images = getCarPhotos(car).filter((photo) => photo !== url);
+        return { ...car, image: car.image === url ? images[0] ?? "" : car.image, images };
+      }),
+    }));
+    setPhotoPreview((current) => (current === url ? "" : current));
+  };
+
+  const handleDeleteInventoryPhoto = (url: string) => {
+    if (!selectedInventoryCar) return;
+    const carId = selectedInventoryCar.id;
+    updateContent((current) => ({
+      ...current,
+      inventoryCars: current.inventoryCars.map((car) => {
+        if (car.id !== carId) return car;
+        const images = getCarPhotos(car).filter((photo) => photo !== url);
+        return { ...car, image: car.image === url ? images[0] ?? "" : car.image, images };
+      }),
+    }));
+    setInventoryPhotoPreview((current) => (current === url ? "" : current));
   };
 
   const handleCreateAccount = async (event: FormEvent<HTMLFormElement>) => {
@@ -253,7 +302,13 @@ const Admin = () => {
                   <div className="rounded-3xl border border-border bg-background p-5">
                     <div className="mb-5 grid gap-4 md:grid-cols-[220px,1fr]">
                       <div className="overflow-hidden rounded-2xl border border-border bg-muted">{(photoPreview || selectedCar.image) ? <img src={photoPreview || selectedCar.image} alt={selectedCar.title} className="aspect-[4/3] h-full w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted-foreground">Нет фото</div>}</div>
-                      <div className="rounded-2xl border border-dashed border-border bg-card p-4"><div className="font-semibold">Фото карточки</div><input type="file" accept="image/*" disabled={!canEdit || uploadingPhoto} onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleUploadCarPhoto(file); e.target.value = ""; }} className="mt-4 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-accent-foreground" />{uploadingPhoto && <div className="mt-3 text-sm text-muted-foreground">Загружаю фото...</div>}</div>
+                      <div className="rounded-2xl border border-dashed border-border bg-card p-4">
+                        <div className="font-semibold">Фото карточки</div>
+                        <p className="mt-1 text-xs text-muted-foreground">Можно выбрать сразу несколько файлов. Первое фото используется как главное.</p>
+                        <input type="file" accept="image/*" multiple disabled={!canEdit || uploadingPhoto} onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length > 0) void handleUploadCarPhotos(files); e.target.value = ""; }} className="mt-4 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-accent-foreground" />
+                        {uploadingPhoto && <div className="mt-3 text-sm text-muted-foreground">Загружаю фото...</div>}
+                        <PhotoGallery photos={getCarPhotos(selectedCar)} mainPhoto={selectedCar.image} disabled={!canEdit} onSelect={(url) => { handleUpdateCar("image", url); setPhotoPreview(url); }} onDelete={handleDeleteCarPhoto} />
+                      </div>
                     </div>
                     <div className="grid gap-4 md:grid-cols-2">
                       <Field label="Название"><input value={selectedCar.title} disabled={!canEdit} onChange={(e) => handleUpdateCar("title", e.target.value)} className={inputClass} /></Field>
@@ -317,8 +372,10 @@ const Admin = () => {
                         </div>
                         <div className="rounded-2xl border border-dashed border-border bg-card p-4">
                           <div className="font-semibold">Фото карточки</div>
-                          <input type="file" accept="image/*" disabled={!canEdit || uploadingInventoryPhoto} onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleUploadInventoryPhoto(file); e.target.value = ""; }} className="mt-4 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-accent-foreground" />
+                          <p className="mt-1 text-xs text-muted-foreground">Можно выбрать сразу несколько файлов. Первое фото используется как главное.</p>
+                          <input type="file" accept="image/*" multiple disabled={!canEdit || uploadingInventoryPhoto} onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length > 0) void handleUploadInventoryPhotos(files); e.target.value = ""; }} className="mt-4 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-accent-foreground" />
                           {uploadingInventoryPhoto && <div className="mt-3 text-sm text-muted-foreground">Загружаю фото...</div>}
+                          <PhotoGallery photos={getCarPhotos(selectedInventoryCar)} mainPhoto={selectedInventoryCar.image} disabled={!canEdit} onSelect={(url) => { handleUpdateInventoryCar("image", url); setInventoryPhotoPreview(url); }} onDelete={handleDeleteInventoryPhoto} />
                         </div>
                       </div>
                       <div className="grid gap-4 md:grid-cols-2">
@@ -370,6 +427,65 @@ const Accounts = ({ users, currentUserId, form, setForm, onSubmit, onDelete }: {
     <div className="mt-6 grid gap-3">{users.map((user) => <div key={user.id} className="flex justify-between rounded-2xl border border-border bg-background p-4"><div><div className="font-semibold">{user.name} {user.id === currentUserId && <span className="text-sm text-muted-foreground">(вы)</span>}</div><div className="text-sm text-muted-foreground">{user.username} · {roleLabels[user.role]}</div></div><Button variant="destructive" disabled={user.role === "admin" || user.id === currentUserId} onClick={() => void onDelete(user.id)}>Удалить</Button></div>)}</div>
   </div>
 );
+
+const PhotoGallery = ({
+  photos,
+  mainPhoto,
+  disabled,
+  onSelect,
+  onDelete,
+}: {
+  photos: string[];
+  mainPhoto: string;
+  disabled: boolean;
+  onSelect: (url: string) => void;
+  onDelete: (url: string) => void;
+}) => {
+  if (photos.length === 0) return null;
+  return (
+    <div className="mt-4">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Загруженные фото</div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {photos.map((url) => (
+          <div
+            key={url}
+            className={`group relative overflow-hidden rounded-xl border bg-muted transition-all duration-200 hover:-translate-y-0.5 ${
+              url === mainPhoto ? "border-accent ring-2 ring-accent/25" : "border-border"
+            }`}
+          >
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onSelect(url)}
+              className="block w-full"
+              title="Сделать главным фото"
+            >
+              <img src={url} alt="" className="aspect-square w-full object-cover" aria-hidden />
+              {url === mainPhoto && (
+                <span className="absolute bottom-1 left-1 right-1 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
+                  Главное
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={(event) => {
+                event.stopPropagation();
+                onDelete(url);
+              }}
+              className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-xs font-bold text-destructive-foreground opacity-0 shadow-soft transition-opacity duration-200 hover:bg-destructive/90 group-hover:opacity-100 focus:opacity-100"
+              aria-label="Удалить фото"
+              title="Удалить фото"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const ContentEditor = ({
   disabled,

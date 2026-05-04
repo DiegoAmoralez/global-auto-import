@@ -3,13 +3,35 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Gauge, Fuel, MapPin, type LucideIcon } from "lucide-react";
+import { CarPhotoCarousel } from "@/components/site/CarPhotoCarousel";
+import { CarPhotoLightboxDialog } from "@/components/site/CarPhotoLightboxDialog";
 import { useCms } from "@/lib/cms/useCms";
 import { type CarCountry } from "@/lib/cms/types";
+import { cn } from "@/lib/utils";
 
 const COUNTRIES = ["Корея", "Китай", "США", "Европа", "ОАЭ"] as const satisfies readonly CarCountry[];
 const FILTERS = ["Все", ...COUNTRIES] as const;
 const ENGINES = ["Все", "Бензин", "Дизель", "Гибрид", "Электро"] as const;
+const PRICE_FILTERS = ["Все", "до 25 000 $", "25 000 – 35 000 $", "35 000 – 50 000 $", "от 50 000 $"] as const;
 type CountryFilter = (typeof FILTERS)[number];
+type PriceFilter = (typeof PRICE_FILTERS)[number];
+
+const matchesPriceTier = (turnkeyUsd: number, tier: PriceFilter): boolean => {
+  switch (tier) {
+    case "Все":
+      return true;
+    case "до 25 000 $":
+      return turnkeyUsd < 25_000;
+    case "25 000 – 35 000 $":
+      return turnkeyUsd >= 25_000 && turnkeyUsd < 35_000;
+    case "35 000 – 50 000 $":
+      return turnkeyUsd >= 35_000 && turnkeyUsd < 50_000;
+    case "от 50 000 $":
+      return turnkeyUsd >= 50_000;
+    default:
+      return true;
+  }
+};
 
 const COUNTRY_FLAGS: Record<CarCountry, string> = {
   Корея: "kr",
@@ -23,6 +45,8 @@ export const Cars = () => {
   const { content } = useCms();
   const [country, setCountry] = useState<CountryFilter>("Все");
   const [engine, setEngine] = useState<(typeof ENGINES)[number]>("Все");
+  const [priceTier, setPriceTier] = useState<PriceFilter>("Все");
+  const [photoLightbox, setPhotoLightbox] = useState<{ photos: string[]; title: string } | null>(null);
   const heading = content.sectionHeadings.cars;
 
   const publishedCars = useMemo(
@@ -30,10 +54,15 @@ export const Cars = () => {
     [content.cars],
   );
 
-  const list = useMemo(
+  const listAfterCountryEngine = useMemo(
     () =>
       publishedCars.filter((car) => (country === "Все" || car.country === country) && (engine === "Все" || car.engine === engine)),
     [publishedCars, country, engine],
+  );
+
+  const list = useMemo(
+    () => listAfterCountryEngine.filter((car) => matchesPriceTier(car.turnkey, priceTier)),
+    [listAfterCountryEngine, priceTier],
   );
 
   const countryCounts = useMemo(
@@ -57,33 +86,44 @@ export const Cars = () => {
     [country, publishedCars],
   );
 
-  const hasActiveFilters = country !== "Все" || engine !== "Все";
+  const priceCounts = useMemo(
+    () =>
+      PRICE_FILTERS.reduce<Record<PriceFilter, number>>(
+        (counts, item) => ({
+          ...counts,
+          [item]: listAfterCountryEngine.filter((car) => matchesPriceTier(car.turnkey, item)).length,
+        }),
+        { Все: 0, "до 25 000 $": 0, "25 000 – 35 000 $": 0, "35 000 – 50 000 $": 0, "от 50 000 $": 0 },
+      ),
+    [listAfterCountryEngine],
+  );
+
+  const hasActiveFilters = country !== "Все" || engine !== "Все" || priceTier !== "Все";
   const handleResetFilters = () => {
     setCountry("Все");
     setEngine("Все");
+    setPriceTier("Все");
+  };
+
+  const handlePhotoLightboxOpenChange = (open: boolean) => {
+    if (!open) setPhotoLightbox(null);
   };
 
   return (
     <section id="cars" className="bg-secondary/40 pb-12 pt-24 lg:pb-14 lg:pt-28">
       <div className="container">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">{heading.kicker}</div>
-            <h1 className="text-balance text-4xl font-bold lg:text-6xl">{heading.heading}</h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-              Сравните новые авто и машины с пробегом по стране, двигателю, бюджету и сроку доставки. Это реальные ориентиры для первого расчета.
-            </p>
-          </div>
-          <div className="rounded-3xl border border-border bg-card px-5 py-4 text-right shadow-soft">
-            <div className="text-3xl font-bold text-accent">{list.length}</div>
-            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">найдено</div>
-          </div>
+        <div className="mb-7 max-w-2xl">
+          <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">{heading.kicker}</div>
+          <h1 className="text-balance text-4xl font-bold lg:text-6xl">{heading.heading}</h1>
+          <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
+            Сравните новые авто и машины с пробегом по стране, двигателю, бюджету и сроку доставки. Это реальные ориентиры для первого расчета.
+          </p>
         </div>
 
         <div className="mb-8 rounded-[2rem] border border-border bg-card p-4 shadow-card lg:p-6">
-              <div className="grid gap-5 lg:grid-cols-[1.2fr,0.8fr]">
+          <div className="grid gap-6 lg:grid-cols-3 lg:items-stretch">
             <FilterGroup label="Страна">
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2">
                 {FILTERS.map((item) => (
                   <CountryChip
                     key={item}
@@ -96,9 +136,18 @@ export const Cars = () => {
               </div>
             </FilterGroup>
             <FilterGroup label="Двигатель">
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {ENGINES.map((item) => (
                   <Chip key={item} active={engine === item} count={engineCounts[item]} onClick={() => setEngine(item)}>
+                    {item}
+                  </Chip>
+                ))}
+              </div>
+            </FilterGroup>
+            <FilterGroup label="Цена под ключ">
+              <div className="grid grid-cols-2 gap-2">
+                {PRICE_FILTERS.map((item) => (
+                  <Chip key={item} active={priceTier === item} count={priceCounts[item]} onClick={() => setPriceTier(item)}>
                     {item}
                   </Chip>
                 ))}
@@ -136,17 +185,25 @@ export const Cars = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.5, delay: i * 0.05 }}
-              className="group bg-card border border-border rounded-3xl overflow-hidden hover:shadow-card hover:-translate-y-1 transition-all"
+              className="group cursor-pointer bg-card border border-border rounded-3xl overflow-hidden hover:shadow-card hover:-translate-y-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+              tabIndex={0}
+              onClick={() => setPhotoLightbox({ photos: [c.image, ...(c.images ?? [])], title: `${c.title} ${c.year}` })}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setPhotoLightbox({ photos: [c.image, ...(c.images ?? [])], title: `${c.title} ${c.year}` });
+                }
+              }}
+              aria-label={`${c.title}: открыть фото`}
             >
-              <div className="relative aspect-[16/10] overflow-hidden bg-muted">
-                <img src={c.image} alt={`${c.title} ${c.year}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+              <CarPhotoCarousel photos={[c.image, ...(c.images ?? [])]} alt={`${c.title} ${c.year}`}>
                 <div className="absolute top-3 left-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-soft backdrop-blur-md" aria-label={c.country}>
                   <Flag country={c.country} className="h-5 w-7" />
                 </div>
                 <div className="absolute top-3 right-3 bg-gradient-gold text-accent-foreground rounded-full px-3 py-1.5 text-xs font-bold">
                   {c.condition ?? (c.mileage > 0 ? "С пробегом" : "Новый")}
                 </div>
-              </div>
+              </CarPhotoCarousel>
               <div className="p-6">
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div>
@@ -169,7 +226,7 @@ export const Cars = () => {
                   Цена за рубежом: <span className="font-semibold text-foreground">${c.priceAbroad.toLocaleString()}</span>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex gap-2" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                   <Button asChild size="sm" variant="hero" className="flex-1">
                     <Link to="/#contacts">Запросить</Link>
                   </Button>
@@ -182,6 +239,12 @@ export const Cars = () => {
           ))}
         </div>
       </div>
+      <CarPhotoLightboxDialog
+        open={photoLightbox !== null}
+        onOpenChange={handlePhotoLightboxOpenChange}
+        photos={photoLightbox?.photos ?? []}
+        title={photoLightbox?.title ?? ""}
+      />
     </section>
   );
 };
@@ -190,9 +253,10 @@ const CountryChip = ({ active, count, country, onClick }: { active: boolean; cou
   <button
     type="button"
     onClick={onClick}
-    className={`flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
-      active ? "border-foreground bg-foreground text-background shadow-soft" : "border-border bg-background hover:border-accent"
-    }`}
+    className={cn(
+      "flex min-h-[4.25rem] w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98]",
+      active ? "border-foreground bg-foreground text-background shadow-soft" : "border-border bg-background hover:border-accent",
+    )}
   >
     <span className="flex items-center gap-3">
       {country === "Все" ? (
@@ -216,20 +280,20 @@ const Chip = ({ active, count, onClick, children }: { active: boolean; count: nu
   <button
     type="button"
     onClick={onClick}
-    className={`rounded-full border px-4 py-2 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${
-      active
-        ? "bg-foreground text-background border-foreground"
-        : "bg-background border-border hover:border-accent"
-    }`}
+    className={cn(
+      "flex min-h-[4.25rem] w-full flex-col items-start justify-center gap-0.5 rounded-2xl border px-3 py-2.5 text-left text-sm font-semibold transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98]",
+      active ? "border-foreground bg-foreground text-background" : "border-border bg-background hover:border-accent",
+    )}
   >
-    {children} <span className={active ? "text-background/65" : "text-muted-foreground"}>{count}</span>
+    <span className="leading-tight">{children}</span>
+    <span className={cn("text-xs font-medium", active ? "text-background/70" : "text-muted-foreground")}>{count} авто</span>
   </button>
 );
 
 const FilterGroup = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div>
+  <div className="flex h-full min-h-0 flex-col rounded-2xl border border-border bg-background/60 p-4">
     <span className="mb-3 block text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">{label}</span>
-    {children}
+    <div className="min-h-0 flex-1">{children}</div>
   </div>
 );
 

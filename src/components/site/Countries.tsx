@@ -81,7 +81,7 @@ export const Countries = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.38, delay: i * 0.05, ease: "easeOut" }}
-              className="group flex h-full flex-col overflow-hidden rounded-3xl border border-white/5 bg-surface-elevated transition-all duration-200 hover:-translate-y-1 hover:border-accent/40 xl:col-span-2"
+              className="group/card flex h-full flex-col overflow-hidden rounded-3xl border border-white/5 bg-surface-elevated transition-all duration-300 ease-out hover:-translate-y-1 hover:border-accent/40 xl:col-span-2"
             >
               <div className="relative h-56 shrink-0 overflow-hidden">
                 <img src={c.img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" aria-hidden />
@@ -102,17 +102,32 @@ export const Countries = () => {
               </div>
               <div className="flex flex-1 flex-col gap-5 p-6">
                 <p className="shrink-0 text-on-dark/70">{c.desc}</p>
-                <div className="flex min-h-0 flex-1 flex-wrap content-start gap-2">
-                  {c.brands.map((b) => (
-                    <span key={b} className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-on-dark/85">
-                      {b}
-                    </span>
-                  ))}
+                <div className="flex min-h-0 flex-1 flex-col gap-2">
+                  <div className="flex min-h-0 flex-1 flex-wrap content-start gap-2">
+                    {c.brands.map((b) => (
+                      <span key={b} className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-on-dark/85">
+                        {b}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-xs leading-relaxed text-on-dark/55">И другие марки — подберём под ваш запрос.</p>
                 </div>
-                <div className="flex shrink-0 justify-center pt-1">
-                  <Button asChild variant="hero" size="sm" className="min-w-36 transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-                    <Link to={`/${c.id}`} className="inline-flex items-center justify-center gap-1 text-center">
-                      Смотреть <ArrowRight className="h-4 w-4" aria-hidden />
+                <div className="shrink-0 pt-1">
+                  <Button
+                    asChild
+                    variant="hero"
+                    size="default"
+                    className="group/btn h-12 w-full px-6 shadow-soft transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-gold active:scale-[0.98] active:duration-150 active:ease-in"
+                  >
+                    <Link
+                      to={`/${c.id}`}
+                      className="inline-flex w-full items-center justify-center gap-2 text-center font-semibold"
+                    >
+                      <span>Смотреть</span>
+                      <ArrowRight
+                        className="h-4 w-4 shrink-0 transition-transform duration-300 ease-out group-hover/btn:translate-x-1"
+                        aria-hidden
+                      />
                     </Link>
                   </Button>
                 </div>
@@ -145,8 +160,13 @@ export const Countries = () => {
                 ))}
               </div>
             </div>
-            <Button asChild variant="hero" size="sm" className="mt-6 w-full transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-              <a href="#contacts" onClick={handleMinskSelectionClick}>
+            <Button
+              asChild
+              variant="hero"
+              size="default"
+              className="mt-6 h-12 w-full px-6 shadow-soft transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-gold active:scale-[0.98] active:duration-150 active:ease-in"
+            >
+              <a href="#contacts" className="inline-flex w-full items-center justify-center font-semibold" onClick={handleMinskSelectionClick}>
                 Подобрать авто
               </a>
             </Button>

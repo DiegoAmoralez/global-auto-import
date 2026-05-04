@@ -24,7 +24,7 @@ export const createSeedContent = (): CmsContent => ({
     whatsappLabel: "+7 700 000 00 00",
     whatsappHref: "https://wa.me/77000000000",
     address: "Алматы, ул. Назарбаева 100",
-    footerIntro: "Импорт новых автомобилей и авто с пробегом под ключ из Кореи, Китая, США, Европы и ОАЭ. Прозрачные цены, проверка и поддержка на каждом этапе.",
+    footerIntro: "Импорт автомобилей под ключ из Кореи, Китая, США, Европы и UAE. Понятные цены, проверенные авто, поддержка на каждом этапе.",
     footerColumns: [],
     legalLinks: [
       { id: "legal-privacy", label: "Политика конфиденциальности", href: "#", visible: true, sortOrder: 1 },

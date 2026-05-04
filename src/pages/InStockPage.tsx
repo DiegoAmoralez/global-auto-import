@@ -1,8 +1,13 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Fuel, Gauge, MapPin, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { CarPhotoCarousel } from "@/components/site/CarPhotoCarousel";
+import { CarPhotoLightboxDialog } from "@/components/site/CarPhotoLightboxDialog";
 import { ChatWidget } from "@/components/site/ChatWidget";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
@@ -21,6 +26,12 @@ const InStockPage = () => {
   const { content } = useCms();
   const heading = content.sectionHeadings.inventory;
   const cars = [...content.inventoryCars].filter((car) => car.published).sort((a, b) => a.sortOrder - b.sortOrder);
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingStep, setBookingStep] = useState<"form" | "success">("form");
+  const [selectedCarTitle, setSelectedCarTitle] = useState("");
+  const [bookingName, setBookingName] = useState("");
+  const [bookingPhone, setBookingPhone] = useState("");
+  const [photoLightbox, setPhotoLightbox] = useState<{ photos: string[]; title: string } | null>(null);
 
   useEffect(() => {
     document.title = "Авто в наличии — PK Motors";
@@ -32,6 +43,34 @@ const InStockPage = () => {
     );
     document.head.appendChild(meta);
   }, []);
+
+  const handleOpenBooking = (title: string) => {
+    setSelectedCarTitle(title);
+    setBookingStep("form");
+    setBookingOpen(true);
+  };
+
+  const handleBookingOpenChange = (open: boolean) => {
+    setBookingOpen(open);
+    if (!open) {
+      window.setTimeout(() => {
+        setBookingStep("form");
+        setSelectedCarTitle("");
+        setBookingName("");
+        setBookingPhone("");
+      }, 200);
+    }
+  };
+
+  const handleBookingSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!bookingName.trim() || !bookingPhone.trim()) return;
+    setBookingStep("success");
+  };
+
+  const handlePhotoLightboxOpenChange = (open: boolean) => {
+    if (!open) setPhotoLightbox(null);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -71,21 +110,25 @@ const InStockPage = () => {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: "-60px" }}
                     transition={{ duration: 0.28, ease: "easeOut", delay: index * 0.04 }}
-                    className="group overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card"
+                    className="group cursor-pointer overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                    tabIndex={0}
+                    onClick={() => setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}` })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}` });
+                      }
+                    }}
+                    aria-label={`${car.title}: открыть фото`}
                   >
-                    <div className="relative aspect-[16/10] overflow-hidden bg-muted">
-                      {car.image ? (
-                        <img src={car.image} alt={`${car.title} ${car.year}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">Нет фото</div>
-                      )}
+                    <CarPhotoCarousel photos={[car.image, ...(car.images ?? [])]} alt={`${car.title} ${car.year}`}>
                       <div className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-soft backdrop-blur-md">
                         <Flag country={car.country} />
                       </div>
                       <div className="absolute right-3 top-3 rounded-full bg-gradient-gold px-3 py-1.5 text-xs font-bold text-accent-foreground">
                         {car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый")}
                       </div>
-                    </div>
+                    </CarPhotoCarousel>
                     <div className="p-6">
                       <div className="mb-4 flex items-start justify-between gap-3">
                         <div>
@@ -106,14 +149,18 @@ const InStockPage = () => {
                         <ShieldCheck className="h-4 w-4 text-accent" aria-hidden />
                         Проверим документы и зафиксируем условия до оплаты.
                       </div>
-                      <div className="flex gap-2">
-                        <Button asChild size="sm" variant="hero" className="flex-1">
-                          <Link to="/#contacts">Забронировать</Link>
-                        </Button>
-                        <Button asChild size="sm" variant="goldOutline" className="flex-1">
-                          <Link to="/calculator">Расчет</Link>
-                        </Button>
-                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="hero"
+                        className="w-full"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleOpenBooking(car.title);
+                        }}
+                      >
+                        Забронировать
+                      </Button>
                     </div>
                   </motion.article>
                 ))}
@@ -124,6 +171,67 @@ const InStockPage = () => {
       </main>
       <Footer />
       <ChatWidget />
+      <CarPhotoLightboxDialog
+        open={photoLightbox !== null}
+        onOpenChange={handlePhotoLightboxOpenChange}
+        photos={photoLightbox?.photos ?? []}
+        title={photoLightbox?.title ?? ""}
+      />
+      <Dialog open={bookingOpen} onOpenChange={handleBookingOpenChange}>
+        <DialogContent className="overflow-hidden rounded-3xl border-border p-0 shadow-card sm:max-w-md">
+          {bookingStep === "form" ? (
+            <>
+              <DialogHeader className="space-y-2 border-b border-border bg-secondary/30 px-6 py-5 text-left">
+                <DialogTitle className="text-xl font-bold tracking-tight">Забронировать авто</DialogTitle>
+                <DialogDescription className="text-left text-muted-foreground">
+                  {selectedCarTitle ? `Оставьте контакты — менеджер свяжется по ${selectedCarTitle}.` : "Оставьте контакты — менеджер свяжется с вами."}
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleBookingSubmit} className="space-y-4 px-6 py-5">
+                <div className="space-y-2">
+                  <Label htmlFor="booking-name">Имя</Label>
+                  <Input
+                    id="booking-name"
+                    value={bookingName}
+                    onChange={(event) => setBookingName(event.target.value)}
+                    placeholder="Как к вам обращаться"
+                    autoComplete="name"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="booking-phone">Телефон</Label>
+                  <Input
+                    id="booking-phone"
+                    type="tel"
+                    value={bookingPhone}
+                    onChange={(event) => setBookingPhone(event.target.value)}
+                    placeholder="+375 ..."
+                    autoComplete="tel"
+                    required
+                  />
+                </div>
+                <Button type="submit" variant="hero" size="lg" className="w-full">
+                  Отправить заявку
+                </Button>
+              </form>
+            </>
+          ) : (
+            <div className="px-6 py-10 text-center">
+              <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent">
+                <ShieldCheck className="h-7 w-7" aria-hidden />
+              </div>
+              <DialogTitle className="text-2xl font-bold">Заявка принята</DialogTitle>
+              <DialogDescription className="mx-auto mt-3 max-w-xs text-muted-foreground">
+                Менеджер свяжется с вами и уточнит детали бронирования.
+              </DialogDescription>
+              <Button type="button" variant="secondary" className="mt-6" onClick={() => handleBookingOpenChange(false)}>
+                Закрыть
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

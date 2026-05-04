@@ -1,15 +1,15 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { FileCheck, Fuel, Gauge, MapPin, Sparkles, Timer, type LucideIcon } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { ChatWidget } from "@/components/site/ChatWidget";
+import { CarPhotoCarousel } from "@/components/site/CarPhotoCarousel";
+import { CarPhotoLightboxDialog } from "@/components/site/CarPhotoLightboxDialog";
 import { Button } from "@/components/ui/button";
 import { useCms } from "@/lib/cms/useCms";
 import { type CarCountry } from "@/lib/cms/types";
-import { appHref } from "@/lib/routes";
-
 const regionBySlug = { korea: "Корея", china: "Китай", usa: "США", europe: "Европа", uae: "ОАЭ" } as const;
 
 const COUNTRY_FLAG_CODE: Record<CarCountry, string> = {
@@ -25,6 +25,7 @@ const BENEFIT_ICONS: LucideIcon[] = [FileCheck, Sparkles, Timer];
 const Region = () => {
   const { slug } = useParams();
   const { content } = useCms();
+  const [photoLightbox, setPhotoLightbox] = useState<{ photos: string[]; title: string } | null>(null);
   const countryName = slug ? regionBySlug[slug as keyof typeof regionBySlug] : undefined;
 
   useEffect(() => {
@@ -39,6 +40,10 @@ const Region = () => {
   const flagCode = COUNTRY_FLAG_CODE[countryName];
   const cars = content.cars.filter((car) => car.published && car.country === countryName).sort((a, b) => a.sortOrder - b.sortOrder);
   const benefits = country?.benefits ?? [];
+
+  const handlePhotoLightboxOpenChange = (open: boolean) => {
+    if (!open) setPhotoLightbox(null);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -65,33 +70,37 @@ const Region = () => {
               <h1 className="text-balance text-4xl font-bold leading-tight lg:text-6xl">{country?.name}</h1>
               <p className="mt-6 max-w-2xl text-lg text-on-dark/75">{country?.description}</p>
               {country?.brands && country.brands.length > 0 && (
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {country.brands.map((brand) => (
-                    <span key={brand} className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-on-dark/90">
-                      {brand}
-                    </span>
-                  ))}
+                <div className="mt-6 space-y-3">
+                  <div className="flex flex-wrap gap-2">
+                    {country.brands.map((brand) => (
+                      <span key={brand} className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-on-dark/90">
+                        {brand}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-sm leading-relaxed text-on-dark/65">И многие другие бренды — по году, комплектации и площадке.</p>
                 </div>
               )}
-              <div className="mt-10 flex flex-wrap gap-3">
-                <Button asChild variant="hero" size="lg" className="transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-                  <Link to={appHref(country?.secondaryCta.href ?? "/calculator")}>{country?.secondaryCta.label ?? "Рассчитать"}</Link>
+              <div className="mt-10 flex w-full max-w-2xl flex-col gap-4 sm:flex-row sm:items-stretch">
+                <Button
+                  asChild
+                  variant="hero"
+                  size="lg"
+                  className="h-14 min-h-0 w-full min-w-0 flex-1 px-8 shadow-soft transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-gold sm:min-w-[14rem] active:scale-[0.98] active:duration-150 active:ease-in"
+                >
+                  <Link to="/cars" className="inline-flex w-full items-center justify-center font-semibold">
+                    Все направления
+                  </Link>
                 </Button>
                 <Button
                   asChild
                   size="lg"
                   variant="outline"
-                  className="border-white/25 bg-white/5 text-on-dark backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/10 hover:text-on-dark active:scale-[0.98]"
+                  className="h-14 min-h-0 w-full min-w-0 flex-1 border-white/25 bg-white/5 px-8 text-on-dark backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:bg-white/10 hover:text-on-dark hover:shadow-md sm:min-w-[14rem] active:scale-[0.98] active:duration-150 active:ease-in"
                 >
-                  <Link to="/#contacts">Написать менеджеру</Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="secondary"
-                  className="bg-on-dark/10 text-on-dark transition-all duration-200 hover:-translate-y-0.5 hover:bg-on-dark/15 active:scale-[0.98]"
-                >
-                  <Link to="/cars">Все примеры авто</Link>
+                  <Link to="/#contacts" className="inline-flex w-full items-center justify-center font-semibold">
+                    Написать менеджеру
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -135,15 +144,22 @@ const Region = () => {
 
         <section id="catalog" className="py-12 lg:py-16">
           <div className="container">
-            <div className="mb-7 flex flex-wrap items-end justify-between gap-6">
+            <div className="mb-7 flex flex-col gap-5 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
               <div>
                 <h2 className="text-3xl font-bold lg:text-5xl">Каталог по этой стране</h2>
                 <p className="mt-3 max-w-xl text-muted-foreground">
                   Ниже новые и б/у авто из направления «{countryName}». Цены ориентировочные — финальный расчет после осмотра лота и курса.
                 </p>
               </div>
-              <Button asChild variant="goldOutline" className="transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-                <Link to="/cars">Открыть полный каталог</Link>
+              <Button
+                asChild
+                variant="goldOutline"
+                size="lg"
+                className="h-13 w-full shrink-0 px-10 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md lg:w-auto lg:min-w-[280px] active:scale-[0.98] active:duration-150 active:ease-in"
+              >
+                <Link to="/cars" className="inline-flex w-full items-center justify-center font-semibold lg:w-auto">
+                  Открыть полный каталог
+                </Link>
               </Button>
             </div>
 
@@ -166,17 +182,25 @@ const Region = () => {
                     whileInView={{ opacity: 1 }}
                     viewport={{ once: true, amount: 0.15 }}
                     transition={{ duration: 0.22, ease: "easeOut", delay: index * 0.03 }}
-                    className="group overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card"
+                    className="group cursor-pointer overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                    tabIndex={0}
+                    onClick={() => setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}` })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}` });
+                      }
+                    }}
+                    aria-label={`${car.title}: открыть фото`}
                   >
-                    <div className="relative aspect-[16/10] overflow-hidden bg-muted">
-                      <img src={car.image} alt={car.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <CarPhotoCarousel photos={[car.image, ...(car.images ?? [])]} alt={car.title}>
                       <div className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-soft backdrop-blur-md">
                         <img src={`https://flagcdn.com/${flagCode}.svg`} alt="" width={28} height={20} className="h-5 w-7 rounded-[3px] object-cover shadow-sm" aria-hidden />
                       </div>
                       <div className="absolute right-3 top-3 rounded-full bg-gradient-gold px-3 py-1.5 text-xs font-bold text-accent-foreground">
                         {car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый")}
                       </div>
-                    </div>
+                    </CarPhotoCarousel>
                     <div className="p-6">
                       <div className="mb-4 flex justify-between gap-3">
                         <div>
@@ -196,12 +220,26 @@ const Region = () => {
                       <p className="mb-4 text-xs text-muted-foreground">
                         За рубежом: <span className="font-semibold text-foreground">${car.priceAbroad.toLocaleString()}</span>
                       </p>
-                      <div className="flex gap-2">
-                        <Button asChild size="sm" variant="hero" className="flex-1 transition-transform duration-200 active:scale-[0.98]">
-                          <Link to="/#contacts">Запросить</Link>
+                      <div className="flex gap-2" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="hero"
+                          className="min-h-10 flex-1 transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-[0.98] active:duration-150 active:ease-in"
+                        >
+                          <Link to="/#contacts" className="inline-flex w-full justify-center font-semibold">
+                            Запросить
+                          </Link>
                         </Button>
-                        <Button asChild size="sm" variant="goldOutline" className="flex-1 transition-transform duration-200 active:scale-[0.98]">
-                          <Link to="/calculator">Расчет</Link>
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="goldOutline"
+                          className="min-h-10 flex-1 transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-[0.98] active:duration-150 active:ease-in"
+                        >
+                          <Link to="/calculator" className="inline-flex w-full justify-center font-semibold">
+                            Расчет
+                          </Link>
                         </Button>
                       </div>
                     </div>
@@ -214,6 +252,12 @@ const Region = () => {
       </main>
       <Footer />
       <ChatWidget />
+      <CarPhotoLightboxDialog
+        open={photoLightbox !== null}
+        onOpenChange={handlePhotoLightboxOpenChange}
+        photos={photoLightbox?.photos ?? []}
+        title={photoLightbox?.title ?? ""}
+      />
     </div>
   );
 };

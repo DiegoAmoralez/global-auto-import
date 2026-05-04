@@ -54,6 +54,7 @@ export type CarListing = {
   engine: EngineType;
   condition?: CarCondition;
   image: string;
+  images?: string[];
   delivery: string;
   published: boolean;
   featured: boolean;

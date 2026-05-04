@@ -1,5 +1,5 @@
 import { createSeedContent } from "./seed";
-import { type CmsContent, type CmsRole, type CmsSession, type CmsUser, type CreateCmsUserInput } from "./types";
+import { type CarListing, type CmsContent, type CmsRole, type CmsSession, type CmsUser, type CreateCmsUserInput } from "./types";
 
 const CONTENT_KEY = "pkmotors.cms.content";
 const USERS_KEY = "pkmotors.cms.users";
@@ -29,8 +29,20 @@ const normalizeNavHref = (item: { id: string; href: string }) => {
   return item.href;
 };
 
+const normalizeCarListing = (car: CarListing): CarListing => {
+  const images = Array.from(new Set([car.image, ...(car.images ?? [])].map((image) => image.trim()).filter(Boolean)));
+  return {
+    ...car,
+    image: car.image?.trim() || images[0] || "",
+    images,
+    condition: car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый"),
+  };
+};
+
 const legacyBrandTagline = "Korea • China • USA";
 const legacyFooterIntro = "Импорт автомобилей под ключ из Кореи, Китая и США. Прозрачные цены, проверенные авто, поддержка на каждом этапе.";
+const previousFooterIntro = "Импорт новых автомобилей и авто с пробегом под ключ из Кореи, Китая, США, Европы и ОАЭ. Прозрачные цены, проверка и поддержка на каждом этапе.";
+const userRequestedFooterIntro = "Импорт автомобилей под ключ из Кореи, Китая и США. Понятные цены, проверенные авто, поддержка на каждом этапе.";
 const legacyHeroImageAlt = "Премиальные автомобили из Кореи, Китая и США";
 const legacyHeroEyebrow = "Авто из Кореи, Китая и США";
 const legacyHeroSubhead = "Подберем 3-5 вариантов под бюджет, проверим историю и покажем расходы до оплаты.";
@@ -48,7 +60,9 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
       brandTagline:
         content.siteSettings?.brandTagline === legacyBrandTagline ? seed.siteSettings.brandTagline : (content.siteSettings?.brandTagline ?? seed.siteSettings.brandTagline),
       footerIntro:
-        content.siteSettings?.footerIntro === legacyFooterIntro ? seed.siteSettings.footerIntro : (content.siteSettings?.footerIntro ?? seed.siteSettings.footerIntro),
+        [legacyFooterIntro, previousFooterIntro, userRequestedFooterIntro].includes(content.siteSettings?.footerIntro ?? "")
+          ? seed.siteSettings.footerIntro
+          : (content.siteSettings?.footerIntro ?? seed.siteSettings.footerIntro),
       legalLinks:
         content.siteSettings?.legalLinks && content.siteSettings.legalLinks.length > 0
           ? content.siteSettings.legalLinks
@@ -111,11 +125,8 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
           ? content.calculator.destinations
           : seed.calculator.destinations,
     },
-    cars: (content.cars ?? seed.cars).map((car) => ({ ...car, condition: car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый") })),
-    inventoryCars: (content.inventoryCars ?? seed.inventoryCars).map((car) => ({
-      ...car,
-      condition: car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый"),
-    })),
+    cars: (content.cars ?? seed.cars).map(normalizeCarListing),
+    inventoryCars: (content.inventoryCars ?? seed.inventoryCars).map(normalizeCarListing),
     countries: seed.countries.map((seedCountry) => {
       const saved = content.countries?.find((c) => c.id === seedCountry.id);
       if (!saved) return seedCountry;
