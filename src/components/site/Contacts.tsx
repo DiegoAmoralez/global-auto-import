@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -6,27 +6,65 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle2, type LucideIcon } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import { useCms } from "@/lib/cms/useCms";
 import { resolveMailtoHref, resolveTelegramHref } from "@/lib/cms/contactLinks";
+import { LeadSubmitError, submitLead } from "@/lib/leads/submitLead";
 
 export const Contacts = () => {
   const { content } = useCms();
   const { siteSettings, contacts } = content;
+  const { toast } = useToast();
   const telegramHref = resolveTelegramHref(siteSettings.telegramHref, siteSettings.telegram);
   const mailHref = resolveMailtoHref(siteSettings.email);
   const showWhatsapp = Boolean(siteSettings.whatsappHref?.trim());
   const [successOpen, setSuccessOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  const [country, setCountry] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSuccessOpen(true);
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const name = String(formData.get("name") ?? "").trim();
+    const phone = String(formData.get("phone") ?? "").trim();
+    if (!name || !phone) return;
+
+    setIsSubmitting(true);
+    try {
+      const outcome = await submitLead({
+        source: "contacts",
+        contact: { name, phone },
+        context: {
+          "Модель автомобиля": String(formData.get("model") ?? "").trim() || "—",
+          "Страна авто": country || "—",
+          "Бюджет, USD": String(formData.get("budget") ?? "").trim() || "—",
+          Комментарий: String(formData.get("comment") ?? "").trim() || "—",
+        },
+      });
+      if (outcome.telegramWarning) {
+        toast({ title: "Telegram не отправлен", description: outcome.telegramWarning, variant: "destructive" });
+      }
+      setSuccessOpen(true);
+      form.reset();
+      setCountry("");
+    } catch (error: unknown) {
+      toast({
+        title: "Заявка не отправлена",
+        description: error instanceof LeadSubmitError ? error.message : "Попробуйте ещё раз или напишите в мессенджер.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleSuccessOpenChange = (open: boolean) => {
     setSuccessOpen(open);
     if (!open) {
       setFormKey((key) => key + 1);
+      setCountry("");
     }
   };
 
@@ -80,7 +118,7 @@ export const Contacts = () => {
                 <Input name="model" placeholder="Например, BMW X5 или Zeekr 001" className="border-white/10 bg-white/5 text-on-dark" />
               </DarkField>
               <DarkField label={contacts.countryLabel}>
-                <Select>
+                <Select value={country} onValueChange={setCountry}>
                   <SelectTrigger className="border-white/10 bg-white/5 text-on-dark">
                     <SelectValue placeholder={contacts.countryPlaceholder} />
                   </SelectTrigger>
@@ -99,8 +137,8 @@ export const Contacts = () => {
               <DarkField label={contacts.commentLabel}>
                 <Textarea name="comment" rows={4} className="border-white/10 bg-white/5 text-on-dark" />
               </DarkField>
-              <Button type="submit" variant="hero" size="xl" className="mt-2 w-full text-base shadow-gold">
-                {contacts.submitLabel}
+              <Button type="submit" variant="hero" size="xl" disabled={isSubmitting} className="mt-2 w-full text-base shadow-gold">
+                {isSubmitting ? "Отправка…" : contacts.submitLabel}
               </Button>
             </div>
           </form>
@@ -132,7 +170,7 @@ const Info = ({
   icon: LucideIcon;
   title: string;
   href?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) => (
   <div className="flex items-start gap-4">
     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
@@ -157,7 +195,7 @@ const Info = ({
   </div>
 );
 
-const DarkField = ({ label, children }: { label: string; children: React.ReactNode }) => (
+const DarkField = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="space-y-2">
     <Label className="text-on-dark/80 text-sm">{label}</Label>
     {children}

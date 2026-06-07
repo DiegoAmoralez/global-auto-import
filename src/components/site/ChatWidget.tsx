@@ -5,6 +5,8 @@ import logo from "@/assets/logo.jpg";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useCms } from "@/lib/cms/useCms";
+import { LeadSubmitError, submitLead } from "@/lib/leads/submitLead";
 
 const QUICK = [
   "Рассчитать авто",
@@ -15,16 +17,40 @@ const QUICK = [
 ];
 
 export const ChatWidget = () => {
+  const { content } = useCms();
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState("");
+  const [isSending, setIsSending] = useState(false);
 
-  const send = () => {
-    if (!msg.trim()) return;
-    toast({ title: "Сообщение отправлено", description: "Менеджер ответит в течение 5 минут." });
-    setMsg("");
+  const send = async () => {
+    const message = msg.trim();
+    if (!message || isSending) return;
+
+    setIsSending(true);
+    try {
+      await submitLead({
+        source: "chat",
+        contact: {},
+        context: {
+          Сообщение: message,
+        },
+      });
+      toast({ title: "Сообщение отправлено", description: "Менеджер ответит в течение 5 минут." });
+      setMsg("");
+    } catch (error: unknown) {
+      toast({
+        title: "Не удалось отправить",
+        description: error instanceof LeadSubmitError ? error.message : "Попробуйте ещё раз или напишите в мессенджер.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const label = open ? "Закрыть" : "Написать менеджеру";
+
+  if (!content.siteSettings.chatEnabled) return null;
 
   return (
     <>
@@ -86,6 +112,7 @@ export const ChatWidget = () => {
                 {QUICK.map((q) => (
                   <button
                     key={q}
+                    type="button"
                     onClick={() => setMsg(q)}
                     className="text-xs px-3 py-1.5 rounded-full bg-accent/10 text-accent border border-accent/20 hover:bg-accent hover:text-accent-foreground transition-colors"
                   >
@@ -99,11 +126,14 @@ export const ChatWidget = () => {
               <input
                 value={msg}
                 onChange={(e) => setMsg(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && send()}
+                onKeyDown={(e) => e.key === "Enter" && void send()}
                 placeholder="Напишите ваш вопрос…"
-                className="flex-1 bg-secondary rounded-full px-4 py-2.5 text-sm outline-none focus:ring-2 ring-accent/40"
+                disabled={isSending}
+                className="flex-1 bg-secondary rounded-full px-4 py-2.5 text-sm outline-none focus:ring-2 ring-accent/40 disabled:opacity-60"
               />
-              <Button onClick={send} size="icon" variant="hero" className="rounded-full"><Send className="w-4 h-4" /></Button>
+              <Button onClick={() => void send()} disabled={isSending} size="icon" variant="hero" className="rounded-full">
+                <Send className="w-4 h-4" />
+              </Button>
             </div>
           </motion.div>
         )}

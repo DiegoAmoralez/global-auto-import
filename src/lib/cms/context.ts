@@ -11,14 +11,14 @@ export type CmsContextValue = {
   isAuthenticated: boolean;
   isRemoteReady: boolean;
   status: CmsSaveStatus;
-  login: (username: string, password: string) => Promise<boolean>;
+  login: (username: string, password: string) => Promise<"remote" | "local" | false>;
   logout: () => Promise<void>;
   createUser: (input: CreateCmsUserInput) => Promise<void>;
   deleteUser: (userId: string) => Promise<void>;
-  updateContent: (updater: (content: CmsContent) => CmsContent) => void;
-  importContent: (json: string) => void;
+  updateContent: (updater: (content: CmsContent) => CmsContent) => Promise<{ ok: boolean; error?: string; warning?: string }>;
+  importContent: (json: string) => Promise<{ ok: boolean; error?: string; warning?: string }>;
   exportContent: () => string;
-  resetContent: () => void;
+  resetContent: () => Promise<{ ok: boolean; error?: string; warning?: string }>;
 };
 
 export const CmsContext = createContext<CmsContextValue | null>(null);

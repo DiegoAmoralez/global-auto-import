@@ -1,16 +1,21 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { uploadCmsImage } from "@/lib/cms/supabase";
+import { uploadCmsImages, getCmsUploadSessionHint } from "@/lib/cms/uploadImage";
+import { sanitizeCarListingImages } from "@/lib/cms/storage";
 import { useCms } from "@/lib/cms/useCms";
-import { type CarCondition, type CarCountry, type CarListing, type CmsRole, type CreateCmsUserInput, type EngineType, type RegionBenefit } from "@/lib/cms/types";
+import { type CarCondition, type CarCountry, type CarListing, type CmsRole, type CreateCmsUserInput, type DriveType, type EngineType, type RegionBenefit } from "@/lib/cms/types";
+import { getCarPreviewImage } from "@/lib/cms/carListingUi";
 
 const countries: CarCountry[] = ["Корея", "Китай", "США", "Европа", "ОАЭ"];
 const engines: EngineType[] = ["Бензин", "Дизель", "Гибрид", "Электро"];
+const drives: DriveType[] = ["Передний", "Задний", "Полный"];
 const conditions: CarCondition[] = ["Новый", "С пробегом"];
 const roleLabels: Record<CmsRole, string> = { admin: "Админ", editor: "Редактор", viewer: "Просмотр" };
 const inputClass = "h-11 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60";
@@ -66,87 +71,149 @@ const countryFlags: Record<CarCountry, string> = {
   ОАЭ: "🇦🇪",
 };
 
+const parseOptionalNumber = (raw: string) => {
+  const trimmed = raw.trim();
+  if (!trimmed) return 0;
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
 const createCar = (sortOrder: number, prefix = "car"): CarListing => ({
   id: `${prefix}-${Date.now()}`,
-  title: "Новый автомобиль",
-  year: new Date().getFullYear(),
-  country: "Корея",
-  flag: countryFlags.Корея,
-  priceAbroad: 20000,
-  turnkey: 28000,
+  title: "",
+  year: 0,
+  country: "" as CarCountry,
+  flag: "",
+  priceAbroad: 0,
+  turnkey: 0,
   mileage: 0,
-  engine: "Бензин",
-  condition: "С пробегом",
+  engine: "" as EngineType,
+  drive: undefined,
+  condition: undefined,
   image: "",
   images: [],
-  delivery: "30-45 дней",
-  published: true,
+  delivery: "",
+  published: false,
   featured: false,
+  booked: false,
   sortOrder,
 });
 
 const getCarPhotos = (car: CarListing) => Array.from(new Set([car.image, ...(car.images ?? [])].map((image) => image.trim()).filter(Boolean)));
 
+const isImageFile = (file: File) =>
+  file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|avif|heic|heif|bmp)$/i.test(file.name);
+
+const filterImageFiles = (files: File[]) => files.filter(isImageFile);
+
+type CarEditorTarget = "cars" | "inventory";
+
 const Admin = () => {
   const { content, users, currentUser, role, canEdit, canAdmin, isAuthenticated, login, logout, createUser, deleteUser, updateContent } = useCms();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"cars" | "inventory" | "content" | "accounts">("cars");
-  const [selectedCarId, setSelectedCarId] = useState(content.cars[0]?.id ?? "");
-  const [selectedInventoryCarId, setSelectedInventoryCarId] = useState(content.inventoryCars[0]?.id ?? "");
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
-  const [photoPreview, setPhotoPreview] = useState("");
-  const [inventoryPhotoPreview, setInventoryPhotoPreview] = useState("");
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [uploadingInventoryPhoto, setUploadingInventoryPhoto] = useState(false);
+  const [carEditorOpen, setCarEditorOpen] = useState(false);
+  const [carEditorTarget, setCarEditorTarget] = useState<CarEditorTarget>("cars");
+  const [carEditorIsNew, setCarEditorIsNew] = useState(false);
+  const [carEditorDraft, setCarEditorDraft] = useState<CarListing | null>(null);
+  const [carEditorPhotoPreview, setCarEditorPhotoPreview] = useState("");
+  const [uploadingCarPhoto, setUploadingCarPhoto] = useState(false);
+  const [carPhotoUploadProgress, setCarPhotoUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [accountForm, setAccountForm] = useState<CreateCmsUserInput>({ name: "", username: "", password: "", role: "editor" });
   const sortedCars = useMemo(() => [...content.cars].sort((a, b) => a.sortOrder - b.sortOrder), [content.cars]);
   const sortedInventoryCars = useMemo(() => [...content.inventoryCars].sort((a, b) => a.sortOrder - b.sortOrder), [content.inventoryCars]);
-  const selectedCar = sortedCars.find((car) => car.id === selectedCarId) ?? sortedCars[0];
-  const selectedInventoryCar = sortedInventoryCars.find((car) => car.id === selectedInventoryCarId) ?? sortedInventoryCars[0];
+  const uploadSessionHint = useMemo(() => getCmsUploadSessionHint(), [isAuthenticated]);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const ok = await login(loginUsername, loginPassword);
-    if (!ok) {
+    const result = await login(loginUsername, loginPassword);
+    if (result === false) {
       toast({ title: "Вход не выполнен", description: "Проверьте логин и пароль.", variant: "destructive" });
       return;
     }
-    toast({ title: "Вход выполнен", description: "Добро пожаловать в CMS." });
+    if (result === "local") {
+      toast({
+        title: "Вход локальный",
+        description: "Supabase не принял сессию — фото можно грузить напрямую, но карточки сохранятся только в этом браузере. Для прода выполните SQL malukalo и войдите снова.",
+      });
+    } else {
+      toast({ title: "Вход выполнен", description: "Сессия Supabase активна — изменения синхронизируются с сервером." });
+    }
     setLoginPassword("");
   };
 
-  const handleUpdateCar = <K extends keyof CarListing>(field: K, value: CarListing[K]) => {
-    if (!canEdit || !selectedCar) return;
-    updateContent((current) => ({ ...current, cars: current.cars.map((car) => (car.id === selectedCar.id ? { ...car, [field]: value } : car)) }));
+  const openCarEditor = (target: CarEditorTarget, car: CarListing, isNew: boolean) => {
+    setCarEditorTarget(target);
+    setCarEditorIsNew(isNew);
+    setCarEditorDraft({ ...car, images: [...(car.images ?? [])] });
+    setCarEditorPhotoPreview("");
+    setCarEditorOpen(true);
   };
 
-  const handleUpdateInventoryCar = <K extends keyof CarListing>(field: K, value: CarListing[K]) => {
-    if (!canEdit || !selectedInventoryCar) return;
-    updateContent((current) => ({
-      ...current,
-      inventoryCars: current.inventoryCars.map((car) => (car.id === selectedInventoryCar.id ? { ...car, [field]: value } : car)),
-    }));
+  const handleOpenNewCar = (target: CarEditorTarget) => {
+    if (!canEdit) return;
+    const list = target === "cars" ? content.cars : content.inventoryCars;
+    const prefix = target === "cars" ? "car" : "stock";
+    const next = createCar(list.length + 1, prefix);
+    openCarEditor(target, next, true);
   };
 
-  const handleUploadCarPhotos = async (files: File[]) => {
-    if (!selectedCar) return;
-    if (files.length === 0) return;
-    const carId = selectedCar.id;
-    setPhotoPreview(URL.createObjectURL(files[0]));
-    setUploadingPhoto(true);
+  const handleOpenEditCar = (target: CarEditorTarget, car: CarListing) => {
+    openCarEditor(target, car, false);
+  };
+
+  const handleUpdateCarDraft = <K extends keyof CarListing>(field: K, value: CarListing[K]) => {
+    setCarEditorDraft((current) => (current ? { ...current, [field]: value } : current));
+  };
+
+  const patchCarDraft = (patch: Partial<CarListing>) => {
+    setCarEditorDraft((current) => (current ? { ...current, ...patch } : current));
+  };
+
+  const handleUploadCarDraftPhotos = async (files: File[]) => {
+    if (!carEditorDraft || files.length === 0) return;
+    const imageFiles = filterImageFiles(files);
+    if (imageFiles.length === 0) {
+      toast({ title: "Нужны изображения", description: "Выберите файлы JPG, PNG, WebP или HEIC.", variant: "destructive" });
+      return;
+    }
+
+    setUploadingCarPhoto(true);
+    setCarPhotoUploadProgress({ done: 0, total: imageFiles.length });
+
     try {
-      const urls = await Promise.all(files.map((file) => uploadCmsImage(file)));
-      updateContent((current) => ({
-        ...current,
-        cars: current.cars.map((car) => {
-          if (car.id !== carId) return car;
-          const images = Array.from(new Set([...getCarPhotos(car), ...urls]));
-          return { ...car, image: car.image || images[0] || "", images };
-        }),
-      }));
-      setPhotoPreview(urls[0]);
-      toast({ title: "Фото загружены", description: `Добавлено фото: ${urls.length}.` });
+      const { urls, errors } = await uploadCmsImages(imageFiles, (done, total) => {
+        setCarPhotoUploadProgress({ done, total });
+      });
+
+      if (urls.length > 0) {
+        setCarEditorDraft((current) => {
+          if (!current) return current;
+          const sanitized = sanitizeCarListingImages({
+            ...current,
+            image: current.image,
+            images: Array.from(new Set([...getCarPhotos(current), ...urls])),
+          });
+          return sanitized;
+        });
+        setCarEditorPhotoPreview(urls[urls.length - 1]);
+      }
+
+      if (errors.length === 0) {
+        toast({
+          title: "Фото загружены",
+          description: urls.length === 1 ? "Добавлено 1 фото." : `Добавлено фото: ${urls.length}.`,
+        });
+        return;
+      }
+
+      toast({
+        title: urls.length > 0 ? "Часть фото загружена" : "Фото не загружено",
+        description: errors.slice(0, 2).join(" · "),
+        variant: urls.length > 0 ? "default" : "destructive",
+      });
     } catch (error: unknown) {
       const description =
         error && typeof error === "object" && "message" in error && typeof (error as { message: unknown }).message === "string"
@@ -154,65 +221,85 @@ const Admin = () => {
           : "Убедитесь, что в проекте есть публичный bucket «cms-images», применены миграции Storage и тип файла JPEG/PNG/WebP/HEIC.";
       toast({ title: "Фото не загружено", description, variant: "destructive" });
     } finally {
-      setUploadingPhoto(false);
+      setUploadingCarPhoto(false);
+      setCarPhotoUploadProgress(null);
     }
   };
 
-  const handleUploadInventoryPhotos = async (files: File[]) => {
-    if (!selectedInventoryCar) return;
-    if (files.length === 0) return;
-    const carId = selectedInventoryCar.id;
-    setInventoryPhotoPreview(URL.createObjectURL(files[0]));
-    setUploadingInventoryPhoto(true);
-    try {
-      const urls = await Promise.all(files.map((file) => uploadCmsImage(file)));
-      updateContent((current) => ({
-        ...current,
-        inventoryCars: current.inventoryCars.map((car) => {
-          if (car.id !== carId) return car;
-          const images = Array.from(new Set([...getCarPhotos(car), ...urls]));
-          return { ...car, image: car.image || images[0] || "", images };
-        }),
-      }));
-      setInventoryPhotoPreview(urls[0]);
-      toast({ title: "Фото загружены", description: `Добавлено фото: ${urls.length}.` });
-    } catch (error: unknown) {
-      const description =
-        error && typeof error === "object" && "message" in error && typeof (error as { message: unknown }).message === "string"
-          ? (error as { message: string }).message
-          : "Убедитесь, что в проекте есть публичный bucket «cms-images», применены миграции Storage и тип файла JPEG/PNG/WebP/HEIC.";
-      toast({ title: "Фото не загружено", description, variant: "destructive" });
-    } finally {
-      setUploadingInventoryPhoto(false);
+  const handleDeleteCarDraftPhoto = (url: string) => {
+    setCarEditorDraft((current) => {
+      if (!current) return current;
+      const images = getCarPhotos(current).filter((photo) => photo !== url);
+      return { ...current, image: current.image === url ? images[0] ?? "" : current.image, images };
+    });
+    setCarEditorPhotoPreview((current) => (current === url ? "" : current));
+  };
+
+  const handleSaveCarDraft = async () => {
+    if (!canEdit || !carEditorDraft) return;
+
+    if (uploadingCarPhoto) {
+      toast({ title: "Дождитесь загрузки фото", description: "Сохранение будет доступно после завершения загрузки.", variant: "destructive" });
+      return;
     }
+
+    const sanitized = sanitizeCarListingImages(carEditorDraft);
+    const savedPhotos = getCarPhotos(sanitized);
+
+    if (savedPhotos.length === 0 && carEditorPhotoPreview.startsWith("blob:")) {
+      toast({
+        title: "Фото не загружены на сервер",
+        description: "В интерфейсе показан предпросмотр, но файлы не попали в Storage. Повторите загрузку и дождитесь сообщения «Фото загружены».",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const field = carEditorTarget === "cars" ? "cars" : "inventoryCars";
+    const result = await updateContent((current) => {
+      const list = current[field];
+      const nextList = carEditorIsNew
+        ? [...list, sanitized]
+        : list.map((car) => (car.id === sanitized.id ? sanitized : car));
+      return { ...current, [field]: nextList };
+    });
+
+    if (!result.ok) {
+      toast({
+        title: "Не сохранено",
+        description: result.error ?? "Не удалось сохранить в CMS. Проверьте SUPABASE_SERVICE_ROLE_KEY на Vercel.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setCarEditorOpen(false);
+    setCarEditorDraft(null);
+    setCarEditorPhotoPreview("");
+    toast({
+      title: carEditorIsNew ? "Авто добавлено" : "Изменения сохранены",
+      description: result.warning,
+    });
   };
 
-  const handleDeleteCarPhoto = (url: string) => {
-    if (!selectedCar) return;
-    const carId = selectedCar.id;
+  const handleDeleteCarDraft = () => {
+    if (!canEdit || !carEditorDraft || carEditorIsNew) return;
+    const field = carEditorTarget === "cars" ? "cars" : "inventoryCars";
     updateContent((current) => ({
       ...current,
-      cars: current.cars.map((car) => {
-        if (car.id !== carId) return car;
-        const images = getCarPhotos(car).filter((photo) => photo !== url);
-        return { ...car, image: car.image === url ? images[0] ?? "" : car.image, images };
-      }),
+      [field]: current[field].filter((car) => car.id !== carEditorDraft.id),
     }));
-    setPhotoPreview((current) => (current === url ? "" : current));
+    setCarEditorOpen(false);
+    setCarEditorDraft(null);
+    toast({ title: "Авто удалено" });
   };
 
-  const handleDeleteInventoryPhoto = (url: string) => {
-    if (!selectedInventoryCar) return;
-    const carId = selectedInventoryCar.id;
-    updateContent((current) => ({
-      ...current,
-      inventoryCars: current.inventoryCars.map((car) => {
-        if (car.id !== carId) return car;
-        const images = getCarPhotos(car).filter((photo) => photo !== url);
-        return { ...car, image: car.image === url ? images[0] ?? "" : car.image, images };
-      }),
-    }));
-    setInventoryPhotoPreview((current) => (current === url ? "" : current));
+  const handleCarEditorOpenChange = (open: boolean) => {
+    setCarEditorOpen(open);
+    if (!open) {
+      setCarEditorDraft(null);
+      setCarEditorPhotoPreview("");
+    }
   };
 
   const handleCreateAccount = async (event: FormEvent<HTMLFormElement>) => {
@@ -255,7 +342,7 @@ const Admin = () => {
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-[0.28em] text-accent">Local CMS</p>
-              <h1 className="mt-3 text-3xl font-bold lg:text-5xl">PK Motors CMS</h1>
+              <h1 className="mt-3 text-3xl font-bold lg:text-5xl">PKMOTORS CMS</h1>
               <AnimatedLink
                 to="/"
                 className="mt-4 inline-flex text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:text-foreground"
@@ -274,6 +361,12 @@ const Admin = () => {
           </div>
         </header>
 
+        {uploadSessionHint ? (
+          <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:text-amber-100">
+            {uploadSessionHint}
+          </div>
+        ) : null}
+
         <div className="mt-6 grid gap-6 lg:grid-cols-[240px,1fr]">
           <aside className="rounded-3xl border border-border bg-card p-4 shadow-soft">
             {(["cars", "inventory", "content", "accounts"] as const).map((tab) => (
@@ -284,44 +377,36 @@ const Admin = () => {
           </aside>
 
           <section className="rounded-3xl border border-border bg-card p-5 shadow-card lg:p-8">
-            {activeTab === "cars" && selectedCar && (
+            {activeTab === "cars" && (
               <div>
-                <div className="mb-5 flex justify-between gap-3"><h2 className="text-2xl font-bold">Примеры авто</h2><Button disabled={!canEdit} onClick={() => updateContent((c) => ({ ...c, cars: [...c.cars, createCar(c.cars.length + 1)] }))}>Добавить авто</Button></div>
-                <div className="grid gap-6 xl:grid-cols-[320px,1fr]">
-                  <div className="space-y-5">
-                    {countries.map((country) => (
-                      <div key={country}><h3 className="mb-2 text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">{country}</h3>
-                        {sortedCars.filter((car) => car.country === country).map((car) => (
-                          <button key={car.id} onClick={() => { setSelectedCarId(car.id); setPhotoPreview(""); }} className={`mb-2 w-full rounded-2xl border p-4 text-left ${selectedCarId === car.id ? "border-accent bg-accent/10" : "border-border hover:bg-secondary"}`}>
-                            <div className="font-semibold">{car.title}</div><div className="text-sm text-muted-foreground">{car.year} · ${car.turnkey.toLocaleString()}</div>
-                          </button>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="rounded-3xl border border-border bg-background p-5">
-                    <div className="mb-5 grid gap-4 md:grid-cols-[220px,1fr]">
-                      <div className="overflow-hidden rounded-2xl border border-border bg-muted">{(photoPreview || selectedCar.image) ? <img src={photoPreview || selectedCar.image} alt={selectedCar.title} className="aspect-[4/3] h-full w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted-foreground">Нет фото</div>}</div>
-                      <div className="rounded-2xl border border-dashed border-border bg-card p-4">
-                        <div className="font-semibold">Фото карточки</div>
-                        <p className="mt-1 text-xs text-muted-foreground">Можно выбрать сразу несколько файлов. Первое фото используется как главное.</p>
-                        <input type="file" accept="image/*" multiple disabled={!canEdit || uploadingPhoto} onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length > 0) void handleUploadCarPhotos(files); e.target.value = ""; }} className="mt-4 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-accent-foreground" />
-                        {uploadingPhoto && <div className="mt-3 text-sm text-muted-foreground">Загружаю фото...</div>}
-                        <PhotoGallery photos={getCarPhotos(selectedCar)} mainPhoto={selectedCar.image} disabled={!canEdit} onSelect={(url) => { handleUpdateCar("image", url); setPhotoPreview(url); }} onDelete={handleDeleteCarPhoto} />
-                      </div>
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <Field label="Название"><input value={selectedCar.title} disabled={!canEdit} onChange={(e) => handleUpdateCar("title", e.target.value)} className={inputClass} /></Field>
-                      <Field label="Страна"><select value={selectedCar.country} disabled={!canEdit} onChange={(e) => { const next = e.target.value as CarCountry; handleUpdateCar("country", next); handleUpdateCar("flag", countryFlags[next]); }} className={inputClass}>{countries.map((c) => <option key={c}>{c}</option>)}</select></Field>
-                      <Field label="Год"><input type="number" value={selectedCar.year} disabled={!canEdit} onChange={(e) => handleUpdateCar("year", Number(e.target.value))} className={inputClass} /></Field>
-                      <Field label="Двигатель"><select value={selectedCar.engine} disabled={!canEdit} onChange={(e) => handleUpdateCar("engine", e.target.value as EngineType)} className={inputClass}>{engines.map((e) => <option key={e}>{e}</option>)}</select></Field>
-                      <Field label="Состояние"><select value={selectedCar.condition ?? "С пробегом"} disabled={!canEdit} onChange={(e) => handleUpdateCar("condition", e.target.value as CarCondition)} className={inputClass}>{conditions.map((c) => <option key={c}>{c}</option>)}</select></Field>
-                      <Field label="Цена под ключ"><input type="number" value={selectedCar.turnkey} disabled={!canEdit} onChange={(e) => handleUpdateCar("turnkey", Number(e.target.value))} className={inputClass} /></Field>
-                      <Field label="Пробег"><input type="number" value={selectedCar.mileage} disabled={!canEdit} onChange={(e) => handleUpdateCar("mileage", Number(e.target.value))} className={inputClass} /></Field>
-                      <Field label="URL фото"><input value={selectedCar.image} disabled={!canEdit} onChange={(e) => handleUpdateCar("image", e.target.value)} className={inputClass} /></Field>
-                    </div>
-                  </div>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-2xl font-bold">Примеры авто</h2>
+                  <Button disabled={!canEdit} onClick={() => handleOpenNewCar("cars")}>
+                    Добавить авто
+                  </Button>
                 </div>
+                {sortedCars.length === 0 ? (
+                  <div className="rounded-3xl border border-dashed border-border bg-background p-8 text-center text-muted-foreground">
+                    Список пуст. Нажмите «Добавить авто», чтобы создать первую карточку.
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {countries.map((country) => {
+                      const countryCars = sortedCars.filter((car) => car.country === country);
+                      if (countryCars.length === 0) return null;
+                      return (
+                        <div key={country}>
+                          <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">{country}</h3>
+                          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                            {countryCars.map((car) => (
+                              <AdminCarListCard key={car.id} car={car} onClick={() => handleOpenEditCar("cars", car)} />
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
             {activeTab === "inventory" && (
@@ -331,74 +416,31 @@ const Admin = () => {
                     <h2 className="text-2xl font-bold">Авто в наличии</h2>
                     <p className="mt-1 text-sm text-muted-foreground">Отдельный список для публичной страницы «Авто в наличии».</p>
                   </div>
-                  <Button
-                    disabled={!canEdit}
-                    onClick={() =>
-                      updateContent((c) => {
-                        const next = createCar(c.inventoryCars.length + 1, "stock");
-                        setSelectedInventoryCarId(next.id);
-                        return { ...c, inventoryCars: [...c.inventoryCars, { ...next, delivery: "В наличии", featured: true }] };
-                      })
-                    }
-                  >
+                  <Button disabled={!canEdit} onClick={() => handleOpenNewCar("inventory")}>
                     Добавить авто
                   </Button>
                 </div>
 
-                {!selectedInventoryCar ? (
+                {sortedInventoryCars.length === 0 ? (
                   <div className="rounded-3xl border border-dashed border-border bg-background p-8 text-center text-muted-foreground">
                     Добавьте первое авто в наличии.
                   </div>
                 ) : (
-                  <div className="grid gap-6 xl:grid-cols-[320px,1fr]">
-                    <div className="space-y-5">
-                      {countries.map((country) => (
+                  <div className="space-y-5">
+                    {countries.map((country) => {
+                      const countryCars = sortedInventoryCars.filter((car) => car.country === country);
+                      if (countryCars.length === 0) return null;
+                      return (
                         <div key={country}>
                           <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">{country}</h3>
-                          {sortedInventoryCars.filter((car) => car.country === country).map((car) => (
-                            <button key={car.id} onClick={() => { setSelectedInventoryCarId(car.id); setInventoryPhotoPreview(""); }} className={`mb-2 w-full rounded-2xl border p-4 text-left ${selectedInventoryCarId === car.id ? "border-accent bg-accent/10" : "border-border hover:bg-secondary"}`}>
-                              <div className="font-semibold">{car.title}</div>
-                              <div className="text-sm text-muted-foreground">{car.condition ?? "С пробегом"} · ${car.turnkey.toLocaleString()}</div>
-                            </button>
-                          ))}
+                          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                            {countryCars.map((car) => (
+                              <AdminCarListCard key={car.id} car={car} onClick={() => handleOpenEditCar("inventory", car)} />
+                            ))}
+                          </div>
                         </div>
-                      ))}
-                    </div>
-
-                    <div className="rounded-3xl border border-border bg-background p-5">
-                      <div className="mb-5 grid gap-4 md:grid-cols-[220px,1fr]">
-                        <div className="overflow-hidden rounded-2xl border border-border bg-muted">
-                          {(inventoryPhotoPreview || selectedInventoryCar.image) ? <img src={inventoryPhotoPreview || selectedInventoryCar.image} alt={selectedInventoryCar.title} className="aspect-[4/3] h-full w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted-foreground">Нет фото</div>}
-                        </div>
-                        <div className="rounded-2xl border border-dashed border-border bg-card p-4">
-                          <div className="font-semibold">Фото карточки</div>
-                          <p className="mt-1 text-xs text-muted-foreground">Можно выбрать сразу несколько файлов. Первое фото используется как главное.</p>
-                          <input type="file" accept="image/*" multiple disabled={!canEdit || uploadingInventoryPhoto} onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length > 0) void handleUploadInventoryPhotos(files); e.target.value = ""; }} className="mt-4 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-accent-foreground" />
-                          {uploadingInventoryPhoto && <div className="mt-3 text-sm text-muted-foreground">Загружаю фото...</div>}
-                          <PhotoGallery photos={getCarPhotos(selectedInventoryCar)} mainPhoto={selectedInventoryCar.image} disabled={!canEdit} onSelect={(url) => { handleUpdateInventoryCar("image", url); setInventoryPhotoPreview(url); }} onDelete={handleDeleteInventoryPhoto} />
-                        </div>
-                      </div>
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <Field label="Название"><input value={selectedInventoryCar.title} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("title", e.target.value)} className={inputClass} /></Field>
-                        <Field label="Страна"><select value={selectedInventoryCar.country} disabled={!canEdit} onChange={(e) => { const next = e.target.value as CarCountry; handleUpdateInventoryCar("country", next); handleUpdateInventoryCar("flag", countryFlags[next]); }} className={inputClass}>{countries.map((c) => <option key={c}>{c}</option>)}</select></Field>
-                        <Field label="Состояние"><select value={selectedInventoryCar.condition ?? "С пробегом"} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("condition", e.target.value as CarCondition)} className={inputClass}>{conditions.map((c) => <option key={c}>{c}</option>)}</select></Field>
-                        <Field label="Год"><input type="number" value={selectedInventoryCar.year} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("year", Number(e.target.value))} className={inputClass} /></Field>
-                        <Field label="Двигатель"><select value={selectedInventoryCar.engine} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("engine", e.target.value as EngineType)} className={inputClass}>{engines.map((e) => <option key={e}>{e}</option>)}</select></Field>
-                        <Field label="Цена под ключ"><input type="number" value={selectedInventoryCar.turnkey} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("turnkey", Number(e.target.value))} className={inputClass} /></Field>
-                        <Field label="Цена за рубежом"><input type="number" value={selectedInventoryCar.priceAbroad} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("priceAbroad", Number(e.target.value))} className={inputClass} /></Field>
-                        <Field label="Пробег"><input type="number" value={selectedInventoryCar.mileage} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("mileage", Number(e.target.value))} className={inputClass} /></Field>
-                        <Field label="Статус/срок"><input value={selectedInventoryCar.delivery} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("delivery", e.target.value)} placeholder="В наличии / Под заказ / 7 дней" className={inputClass} /></Field>
-                        <Field label="URL фото"><input value={selectedInventoryCar.image} disabled={!canEdit} onChange={(e) => handleUpdateInventoryCar("image", e.target.value)} className={inputClass} /></Field>
-                        <label className="flex items-center gap-2 text-sm font-semibold">
-                          <input disabled={!canEdit} type="checkbox" checked={selectedInventoryCar.published} onChange={(e) => handleUpdateInventoryCar("published", e.target.checked)} />
-                          Показывать на сайте
-                        </label>
-                        <label className="flex items-center gap-2 text-sm font-semibold">
-                          <input disabled={!canEdit} type="checkbox" checked={selectedInventoryCar.featured} onChange={(e) => handleUpdateInventoryCar("featured", e.target.checked)} />
-                          Выделить
-                        </label>
-                      </div>
-                    </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -414,6 +456,25 @@ const Admin = () => {
           </section>
         </div>
       </div>
+
+      <CarEditorModal
+        open={carEditorOpen}
+        onOpenChange={handleCarEditorOpenChange}
+        draft={carEditorDraft}
+        isNew={carEditorIsNew}
+        target={carEditorTarget}
+        canEdit={canEdit}
+        photoPreview={carEditorPhotoPreview}
+        uploadingPhoto={uploadingCarPhoto}
+        uploadProgress={carPhotoUploadProgress}
+        onDraftChange={handleUpdateCarDraft}
+        onDraftPatch={patchCarDraft}
+        onPhotoPreviewChange={setCarEditorPhotoPreview}
+        onUploadPhotos={handleUploadCarDraftPhotos}
+        onDeletePhoto={handleDeleteCarDraftPhoto}
+        onSave={handleSaveCarDraft}
+        onDelete={handleDeleteCarDraft}
+      />
     </main>
   );
 };
@@ -427,6 +488,351 @@ const Accounts = ({ users, currentUserId, form, setForm, onSubmit, onDelete }: {
     <div className="mt-6 grid gap-3">{users.map((user) => <div key={user.id} className="flex justify-between rounded-2xl border border-border bg-background p-4"><div><div className="font-semibold">{user.name} {user.id === currentUserId && <span className="text-sm text-muted-foreground">(вы)</span>}</div><div className="text-sm text-muted-foreground">{user.username} · {roleLabels[user.role]}</div></div><Button variant="destructive" disabled={user.role === "admin" || user.id === currentUserId} onClick={() => void onDelete(user.id)}>Удалить</Button></div>)}</div>
   </div>
 );
+
+const CarEditorModal = ({
+  open,
+  onOpenChange,
+  draft,
+  isNew,
+  target,
+  canEdit,
+  photoPreview,
+  uploadingPhoto,
+  uploadProgress,
+  onDraftChange,
+  onDraftPatch,
+  onPhotoPreviewChange,
+  onUploadPhotos,
+  onDeletePhoto,
+  onSave,
+  onDelete,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  draft: CarListing | null;
+  isNew: boolean;
+  target: CarEditorTarget;
+  canEdit: boolean;
+  photoPreview: string;
+  uploadingPhoto: boolean;
+  uploadProgress: { done: number; total: number } | null;
+  onDraftChange: <K extends keyof CarListing>(field: K, value: CarListing[K]) => void;
+  onDraftPatch: (patch: Partial<CarListing>) => void;
+  onPhotoPreviewChange: (url: string) => void;
+  onUploadPhotos: (files: File[]) => Promise<void>;
+  onDeletePhoto: (url: string) => void;
+  onSave: () => void;
+  onDelete: () => void;
+}) => {
+  if (!draft) return null;
+
+  const title = isNew ? "Новое авто" : "Редактирование авто";
+  const description = target === "inventory" ? "Авто в наличии" : "Примеры авто на сайте";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto rounded-3xl sm:rounded-3xl">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 md:grid-cols-[220px,1fr]">
+          <div className="overflow-hidden rounded-2xl border border-border bg-muted">
+            {(() => {
+              const previewSrc =
+                (draft.image && !draft.image.startsWith("blob:") ? draft.image : "") ||
+                (photoPreview.startsWith("http") ? photoPreview : "");
+              return previewSrc ? (
+                <img src={previewSrc} alt={draft.title} className="aspect-[4/3] h-full w-full object-cover" />
+              ) : (
+                <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted-foreground">
+                  {uploadingPhoto ? "Загружаю фото…" : "Нет фото"}
+                </div>
+              );
+            })()}
+          </div>
+          <div className="rounded-2xl border border-dashed border-border bg-card p-4">
+            <div className="font-semibold">Фото карточки</div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Загрузите сразу несколько фото — Ctrl/Cmd+клик или Shift+клик в проводнике, либо перетащите файлы в зону ниже.
+            </p>
+            <MultiPhotoUploadZone
+              disabled={!canEdit}
+              uploading={uploadingPhoto}
+              progress={uploadProgress}
+              onUpload={(files) => void onUploadPhotos(files)}
+            />
+            <PhotoGallery
+              photos={getCarPhotos(draft)}
+              mainPhoto={draft.image}
+              disabled={!canEdit}
+              onSelect={(url) => {
+                onDraftChange("image", url);
+                onPhotoPreviewChange(url);
+              }}
+              onDelete={onDeletePhoto}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Название">
+            <input
+              value={draft.title}
+              disabled={!canEdit}
+              onChange={(e) => onDraftChange("title", e.target.value)}
+              placeholder="Например, Hyundai Santa Fe"
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Страна">
+            <select
+              value={draft.country || ""}
+              disabled={!canEdit}
+              onChange={(e) => {
+                const next = e.target.value as CarCountry | "";
+                if (!next) {
+                  onDraftPatch({ country: "" as CarCountry, flag: "" });
+                  return;
+                }
+                onDraftPatch({ country: next, flag: countryFlags[next] });
+              }}
+              className={inputClass}
+            >
+              <option value="">Выберите страну</option>
+              {countries.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Год">
+            <input
+              type="number"
+              value={draft.year || ""}
+              disabled={!canEdit}
+              onChange={(e) => onDraftChange("year", parseOptionalNumber(e.target.value))}
+              placeholder="2024"
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Двигатель">
+            <select
+              value={draft.engine || ""}
+              disabled={!canEdit}
+              onChange={(e) => onDraftChange("engine", (e.target.value || "") as EngineType)}
+              className={inputClass}
+            >
+              <option value="">Выберите тип</option>
+              {engines.map((engine) => (
+                <option key={engine} value={engine}>
+                  {engine}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Привод">
+            <select
+              value={draft.drive ?? ""}
+              disabled={!canEdit}
+              onChange={(e) => onDraftChange("drive", (e.target.value || undefined) as DriveType | undefined)}
+              className={inputClass}
+            >
+              <option value="">Выберите привод</option>
+              {drives.map((drive) => (
+                <option key={drive} value={drive}>
+                  {drive}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Состояние">
+            <select
+              value={draft.condition ?? ""}
+              disabled={!canEdit}
+              onChange={(e) => onDraftChange("condition", (e.target.value || undefined) as CarCondition | undefined)}
+              className={inputClass}
+            >
+              <option value="">Выберите состояние</option>
+              {conditions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Цена под ключ, USD">
+            <input
+              type="number"
+              value={draft.turnkey || ""}
+              disabled={!canEdit}
+              onChange={(e) => onDraftChange("turnkey", parseOptionalNumber(e.target.value))}
+              placeholder="28000"
+              className={inputClass}
+            />
+          </Field>
+          {target === "inventory" && (
+            <Field label="Средняя цена в Минске, USD">
+              <input
+                type="number"
+                value={draft.priceAbroad || ""}
+                disabled={!canEdit}
+                onChange={(e) => onDraftChange("priceAbroad", parseOptionalNumber(e.target.value))}
+                placeholder="20000"
+                className={inputClass}
+              />
+            </Field>
+          )}
+          <Field label="Пробег, км">
+            <input
+              type="number"
+              value={draft.mileage || ""}
+              disabled={!canEdit}
+              onChange={(e) => onDraftChange("mileage", parseOptionalNumber(e.target.value))}
+              placeholder="62000"
+              className={inputClass}
+            />
+          </Field>
+          {target === "inventory" ? (
+            <Field label="Статус/срок">
+              <input
+                value={draft.delivery}
+                disabled={!canEdit}
+                onChange={(e) => onDraftChange("delivery", e.target.value)}
+                placeholder="В наличии / Под заказ / 7 дней"
+                className={inputClass}
+              />
+            </Field>
+          ) : null}
+          <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
+            <input disabled={!canEdit} type="checkbox" checked={draft.featured} onChange={(e) => onDraftChange("featured", e.target.checked)} />
+            Выделить на сайте
+          </label>
+          {target === "inventory" ? (
+            <>
+              <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
+                <input disabled={!canEdit} type="checkbox" checked={draft.published} onChange={(e) => onDraftChange("published", e.target.checked)} />
+                Показывать на сайте
+              </label>
+              <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
+                <input disabled={!canEdit} type="checkbox" checked={draft.booked} onChange={(e) => onDraftChange("booked", e.target.checked)} />
+                Забронировано
+              </label>
+            </>
+          ) : null}
+        </div>
+
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+            Отмена
+          </Button>
+          {!isNew && canEdit ? (
+            <Button type="button" variant="destructive" onClick={onDelete}>
+              Удалить
+            </Button>
+          ) : null}
+          <Button type="button" disabled={!canEdit} onClick={onSave}>
+            Сохранить
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const MultiPhotoUploadZone = ({
+  disabled,
+  uploading,
+  progress,
+  onUpload,
+}: {
+  disabled: boolean;
+  uploading: boolean;
+  progress: { done: number; total: number } | null;
+  onUpload: (files: File[]) => void;
+}) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const handleFiles = (list: FileList | File[]) => {
+    const files = filterImageFiles(Array.from(list));
+    if (files.length === 0) return;
+    onUpload(files);
+  };
+
+  const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (!disabled && !uploading) setDragging(true);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    if (disabled || uploading) return;
+    handleFiles(event.dataTransfer.files);
+  };
+
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    handleFiles(event.target.files ?? []);
+    event.target.value = "";
+  };
+
+  const handleSelectClick = () => {
+    inputRef.current?.click();
+  };
+
+  return (
+    <div
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={cn(
+        "mt-4 rounded-2xl border border-dashed p-5 text-center transition-all duration-200 ease-out",
+        dragging ? "border-accent bg-accent/10 shadow-sm" : "border-border bg-background/60",
+        (disabled || uploading) && "opacity-60",
+      )}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,image/*"
+        multiple
+        hidden
+        disabled={disabled || uploading}
+        onChange={handleInputChange}
+      />
+      <p className="text-sm text-muted-foreground">Перетащите сюда несколько фото</p>
+      <p className="mt-1 text-xs text-muted-foreground">или выберите файлы на компьютере</p>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        className="mt-4 transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98]"
+        disabled={disabled || uploading}
+        onClick={handleSelectClick}
+      >
+        Выбрать несколько фото
+      </Button>
+      {uploading && progress ? (
+        <div className="mt-3 text-sm font-medium text-muted-foreground">
+          Загружаю {progress.done} из {progress.total}…
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
 const PhotoGallery = ({
   photos,
@@ -532,6 +938,90 @@ const ContentEditor = ({
 
       <div className="space-y-6">
         <ContentEditorGroup
+          title="Заявки с форм"
+          description="Куда приходят заявки с сайта: email и дубликат в Telegram."
+        >
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 md:p-5">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field
+                label={
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span>Email администратора</span>
+                    <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+                      Отправка
+                      <Switch
+                        checked={content.siteSettings.leadsEmailEnabled}
+                        onCheckedChange={(checked) => updateSiteSettings("leadsEmailEnabled", checked)}
+                        disabled={disabled}
+                        aria-label="Отправка заявок на email"
+                      />
+                    </span>
+                  </span>
+                }
+              >
+                <input
+                  disabled={disabled}
+                  type="email"
+                  value={content.siteSettings.leadsEmail}
+                  onChange={(e) => updateSiteSettings("leadsEmail", e.target.value)}
+                  placeholder="admin@pkmotors.com"
+                  className={inputClass}
+                />
+              </Field>
+              <Field
+                label={
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span>Telegram-канал (дубликат заявок)</span>
+                    <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+                      Отправка
+                      <Switch
+                        checked={content.siteSettings.leadsTelegramEnabled}
+                        onCheckedChange={(checked) => updateSiteSettings("leadsTelegramEnabled", checked)}
+                        disabled={disabled}
+                        aria-label="Отправка заявок в Telegram"
+                      />
+                    </span>
+                  </span>
+                }
+              >
+                <input
+                  disabled={disabled}
+                  type="text"
+                  value={content.siteSettings.leadsTelegram}
+                  onChange={(e) => updateSiteSettings("leadsTelegram", e.target.value)}
+                  placeholder="-1001234567890 или @channel (один минус)"
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Переключатели «Отправка» включают или отключают канал. Заявка с формы всё равно принимается.
+              TELEGRAM_BOT_TOKEN — только в .env.local / Supabase Secrets, не в CMS.
+            </p>
+          </div>
+        </ContentEditorGroup>
+
+        <ContentEditorGroup title="Чат на сайте" description="Плавающий виджет в правом нижнем углу.">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 md:p-5">
+            <div>
+              <p className="text-sm font-semibold">Виджет чата</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Кнопка «Написать менеджеру» и окно быстрых вопросов. Заявки из чата уходят туда же, что и с форм.
+              </p>
+            </div>
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <span className="text-xs font-normal text-muted-foreground">На сайте</span>
+              <Switch
+                checked={content.siteSettings.chatEnabled}
+                onCheckedChange={(checked) => updateSiteSettings("chatEnabled", checked)}
+                disabled={disabled}
+                aria-label="Показывать виджет чата на сайте"
+              />
+            </span>
+          </div>
+        </ContentEditorGroup>
+
+        <ContentEditorGroup
           title="Контакты"
           description="Телефон, мессенджеры, email и тексты контактной формы."
         >
@@ -552,7 +1042,7 @@ const ContentEditor = ({
               <Field label="WhatsApp (ссылка)">
                 <input disabled={disabled} value={content.siteSettings.whatsappHref} onChange={(e) => updateSiteSettings("whatsappHref", e.target.value)} placeholder="https://wa.me/77000000000" className={inputClass} />
               </Field>
-              <Field label="Email">
+              <Field label="Email (на сайте)">
                 <input disabled={disabled} type="email" value={content.siteSettings.email} onChange={(e) => updateSiteSettings("email", e.target.value)} className={inputClass} />
               </Field>
               <Field label="Telegram (ник, как на сайте)">
@@ -767,8 +1257,23 @@ const ContentEditor = ({
                     <Field label="Флаг">
                       <input disabled={disabled} value={region.flag} onChange={(e) => onUpdate((current) => ({ ...current, countries: current.countries.map((item) => item.id === region.id ? { ...item, flag: e.target.value } : item) }))} className={inputClass} />
                     </Field>
-                    <Field label="Описание">
+                    <Field label="Описание (шапка)">
                       <textarea disabled={disabled} value={region.description} onChange={(e) => onUpdate((current) => ({ ...current, countries: current.countries.map((item) => item.id === region.id ? { ...item, description: e.target.value } : item) }))} className={textareaClass} />
+                    </Field>
+                    <Field label="Текст блока «Каталог по этой стране»">
+                      <textarea
+                        disabled={disabled}
+                        value={region.catalogIntro ?? ""}
+                        onChange={(e) =>
+                          onUpdate((current) => ({
+                            ...current,
+                            countries: current.countries.map((item) =>
+                              item.id === region.id ? { ...item, catalogIntro: e.target.value } : item,
+                            ),
+                          }))
+                        }
+                        className={textareaClass}
+                      />
                     </Field>
                     <Field label="Зачем этот рынок (вводный абзац)">
                       <textarea
@@ -798,6 +1303,44 @@ const ContentEditor = ({
                     </Field>
                     <Field label="Бренды через запятую">
                       <textarea disabled={disabled} value={region.brands.join(", ")} onChange={(e) => onUpdate((current) => ({ ...current, countries: current.countries.map((item) => item.id === region.id ? { ...item, brands: e.target.value.split(",").map((brand) => brand.trim()).filter(Boolean) } : item) }))} className={textareaClass} />
+                    </Field>
+                    <label className="flex items-center gap-2 text-sm font-semibold md:col-span-2">
+                      <input
+                        disabled={disabled}
+                        type="checkbox"
+                        checked={region.calculatorEnabled ?? true}
+                        onChange={(e) =>
+                          onUpdate((current) => ({
+                            ...current,
+                            countries: current.countries.map((item) =>
+                              item.id === region.id ? { ...item, calculatorEnabled: e.target.checked } : item,
+                            ),
+                          }))
+                        }
+                      />
+                      Доступна в калькуляторе (страна покупки)
+                    </label>
+                    <Field label="Валюта по умолчанию в калькуляторе">
+                      <select
+                        disabled={disabled}
+                        value={region.calculatorDefaultCurrency ?? "USD"}
+                        onChange={(e) =>
+                          onUpdate((current) => ({
+                            ...current,
+                            countries: current.countries.map((item) =>
+                              item.id === region.id
+                                ? { ...item, calculatorDefaultCurrency: e.target.value as typeof region.calculatorDefaultCurrency }
+                                : item,
+                            ),
+                          }))
+                        }
+                        className={inputClass}
+                      >
+                        <option value="USD">USD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="KRW">KRW</option>
+                        <option value="CNY">CNY</option>
+                      </select>
                     </Field>
                   </div>
                 </div>
@@ -1006,12 +1549,212 @@ const ContentEditor = ({
               </div>
             </div>
           </EditorSpoiler>
+
+          <EditorSpoiler title="Дополнительные услуги">
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-sm font-semibold">Услуги в калькуляторе</span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={disabled}
+                  onClick={() =>
+                    onUpdate((current) => {
+                      const max = Math.max(0, ...current.calculator.addons.map((item) => item.sortOrder));
+                      return {
+                        ...current,
+                        calculator: {
+                          ...current.calculator,
+                          addons: [
+                            ...current.calculator.addons,
+                            {
+                              id: `addon-${Date.now()}`,
+                              label: "Новая услуга",
+                              priceUsd: 100,
+                              enabled: true,
+                              sortOrder: max + 1,
+                            },
+                          ],
+                        },
+                      };
+                    })
+                  }
+                >
+                  Добавить услугу
+                </Button>
+              </div>
+              <div className="space-y-4">
+                {[...content.calculator.addons]
+                  .sort((a, b) => a.sortOrder - b.sortOrder)
+                  .map((addon) => (
+                    <div key={addon.id} className="rounded-xl border border-border/80 p-4">
+                      <Field label="Название">
+                        <input
+                          disabled={disabled}
+                          value={addon.label}
+                          onChange={(e) =>
+                            onUpdate((current) => ({
+                              ...current,
+                              calculator: {
+                                ...current.calculator,
+                                addons: current.calculator.addons.map((item) =>
+                                  item.id === addon.id ? { ...item, label: e.target.value } : item,
+                                ),
+                              },
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </Field>
+                      <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-5 lg:items-end">
+                        <div className="space-y-1 lg:col-span-1">
+                          <div className="text-sm font-semibold">Id</div>
+                          <div className="rounded-xl border border-border bg-secondary/30 px-3 py-2 font-mono text-xs text-muted-foreground break-all">
+                            {addon.id}
+                          </div>
+                        </div>
+                        <Field label="Стоимость, USD">
+                          <input
+                            disabled={disabled}
+                            type="number"
+                            min={0}
+                            step={10}
+                            value={addon.priceUsd}
+                            onChange={(e) =>
+                              onUpdate((current) => ({
+                                ...current,
+                                calculator: {
+                                  ...current.calculator,
+                                  addons: current.calculator.addons.map((item) =>
+                                    item.id === addon.id
+                                      ? { ...item, priceUsd: Number.parseInt(e.target.value, 10) || 0 }
+                                      : item,
+                                  ),
+                                },
+                              }))
+                            }
+                            className={inputClass}
+                          />
+                        </Field>
+                        <Field label="Порядок">
+                          <input
+                            disabled={disabled}
+                            type="number"
+                            value={addon.sortOrder}
+                            onChange={(e) =>
+                              onUpdate((current) => ({
+                                ...current,
+                                calculator: {
+                                  ...current.calculator,
+                                  addons: current.calculator.addons.map((item) =>
+                                    item.id === addon.id
+                                      ? { ...item, sortOrder: Number.parseInt(e.target.value, 10) || 0 }
+                                      : item,
+                                  ),
+                                },
+                              }))
+                            }
+                            className={inputClass}
+                          />
+                        </Field>
+                        <Field
+                          label={
+                            <span className="flex items-center justify-between gap-3">
+                              <span>На сайте</span>
+                              <Switch
+                                checked={addon.enabled}
+                                onCheckedChange={(checked) =>
+                                  onUpdate((current) => ({
+                                    ...current,
+                                    calculator: {
+                                      ...current.calculator,
+                                      addons: current.calculator.addons.map((item) =>
+                                        item.id === addon.id ? { ...item, enabled: checked } : item,
+                                      ),
+                                    },
+                                  }))
+                                }
+                                disabled={disabled}
+                                aria-label={`Показывать услугу ${addon.label}`}
+                              />
+                            </span>
+                          }
+                        >
+                          <p className="text-xs font-normal text-muted-foreground">
+                            {addon.enabled ? "Услуга видна в калькуляторе" : "Скрыта на сайте"}
+                          </p>
+                        </Field>
+                        <div className="flex items-end lg:justify-end">
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={disabled}
+                            onClick={() =>
+                              onUpdate((current) => ({
+                                ...current,
+                                calculator: {
+                                  ...current.calculator,
+                                  addons: current.calculator.addons.filter((item) => item.id !== addon.id),
+                                },
+                              }))
+                            }
+                          >
+                            Удалить
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </EditorSpoiler>
         </ContentEditorGroup>
       </div>
     </div>
   );
 };
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="space-y-2 text-sm font-semibold"><span>{label}</span>{children}</label>;
+const Field = ({ label, children }: { label: ReactNode; children: ReactNode }) => (
+  <label className="block space-y-2 text-sm font-semibold">
+    {typeof label === "string" ? <span>{label}</span> : label}
+    {children}
+  </label>
+);
+
+const AdminCarListCard = ({ car, onClick }: { car: CarListing; onClick: () => void }) => {
+  const preview = getCarPreviewImage(car);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex gap-3 rounded-2xl border border-border p-3 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-accent/40 hover:bg-secondary/60 active:scale-[0.99]",
+        car.featured && "border-accent/60 bg-accent/5 ring-1 ring-accent/25",
+      )}
+    >
+      <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-border/80 bg-muted">
+        {preview ? (
+          <img src={preview} alt="" className="h-full w-full object-cover" loading="lazy" />
+        ) : (
+          <div className="flex h-full items-center justify-center px-2 text-center text-[10px] leading-tight text-muted-foreground">
+            Нет фото
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-semibold">{car.title || "Без названия"}</div>
+        <div className="mt-1 text-sm text-muted-foreground">
+          {car.year ? `${car.year} · ` : ""}${car.turnkey ? `$${car.turnkey.toLocaleString()}` : "—"}
+          {car.drive ? ` · ${car.drive}` : ""}
+        </div>
+        {car.featured ? <div className="mt-1 text-xs font-semibold text-accent">Выделено на сайте</div> : null}
+        {car.booked ? <div className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">Забронировано</div> : null}
+      </div>
+    </button>
+  );
+};
 
 export default Admin;

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { motion } from "framer-motion";
-import { FileCheck, Fuel, Gauge, MapPin, Sparkles, Timer, type LucideIcon } from "lucide-react";
+import { FileCheck, Fuel, Gauge, MapPin, Sparkles, Timer, Cog, type LucideIcon } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { ChatWidget } from "@/components/site/ChatWidget";
@@ -10,6 +10,7 @@ import { CarPhotoCarousel } from "@/components/site/CarPhotoCarousel";
 import { CarPhotoLightboxDialog } from "@/components/site/CarPhotoLightboxDialog";
 import { Button } from "@/components/ui/button";
 import { useCms } from "@/lib/cms/useCms";
+import { getFeaturedCarCardClass } from "@/lib/cms/carListingUi";
 import { type CarCountry } from "@/lib/cms/types";
 const regionBySlug = { korea: "Корея", china: "Китай", usa: "США", europe: "Европа", uae: "ОАЭ" } as const;
 
@@ -32,7 +33,7 @@ const Region = () => {
   useEffect(() => {
     if (!countryName || !slug) return;
     const region = content.countries.find((item) => item.id === slug);
-    document.title = `${region?.name ?? countryName} — PK Motors`;
+    document.title = `${region?.name ?? countryName} — PKMOTORS`;
   }, [content.countries, countryName, slug]);
 
   if (!countryName) return <Navigate to="/" replace />;
@@ -50,7 +51,7 @@ const Region = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main>
-        <section className="relative isolate min-h-[min(72vh,580px)] overflow-hidden bg-surface-dark pt-28 text-on-dark">
+        <section className="relative isolate overflow-hidden bg-surface-dark pt-20 text-on-dark">
           <img
             src={country?.image ?? content.hero.image}
             alt={country?.name ?? countryName}
@@ -62,13 +63,19 @@ const Region = () => {
             className="absolute inset-0 h-full w-full object-cover opacity-35"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/70 to-black/30" />
-          <div className="container relative z-10 py-14 lg:py-16">
+          <div className="container relative z-10 pb-8 pt-0 lg:pb-10 lg:pt-2">
             <div className="max-w-3xl">
-              <div className="mb-5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.3em] text-accent">
-                <img src={`https://flagcdn.com/${flagCode}.svg`} alt="" width={28} height={20} className="h-5 w-7 rounded-[3px] object-cover shadow-sm" aria-hidden />
-                <span>{countryName}</span>
-              </div>
-              <h1 className="text-balance text-4xl font-bold leading-tight lg:text-6xl">{country?.name}</h1>
+              <h1 className="flex flex-wrap items-center gap-3 text-balance text-4xl font-bold leading-tight lg:text-6xl">
+                <span>{country?.name}</span>
+                <img
+                  src={`https://flagcdn.com/${flagCode}.svg`}
+                  alt=""
+                  width={56}
+                  height={40}
+                  className="h-7 w-10 shrink-0 rounded-[4px] object-cover shadow-sm lg:h-10 lg:w-14"
+                  aria-hidden
+                />
+              </h1>
               <p className="mt-6 max-w-2xl text-lg text-on-dark/75">{country?.description}</p>
               {country?.brands && country.brands.length > 0 && (
                 <div className="mt-6 space-y-3">
@@ -148,9 +155,7 @@ const Region = () => {
             <div className="mb-7 flex flex-col gap-5 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
               <div>
                 <h2 className="text-3xl font-bold lg:text-5xl">Каталог по этой стране</h2>
-                <p className="mt-3 max-w-xl text-muted-foreground">
-                  Ниже новые и б/у авто из направления «{countryName}». Цены ориентировочные — финальный расчет после осмотра лота и курса.
-                </p>
+                <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">{country?.catalogIntro}</p>
               </div>
               <Button
                 asChild
@@ -166,9 +171,9 @@ const Region = () => {
 
             {cars.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-border bg-secondary/20 p-10 text-center">
-                <p className="text-lg font-semibold">Пока нет опубликованных карточек для этого направления</p>
+                <p className="text-lg font-semibold">Сейчас нет примеров по этому направлению</p>
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                  Оставьте заявку — подберем свежие варианты под бюджет или добавим позиции в каталог.
+                  Это не значит, что мы не можем помочь. Оставьте заявку — подберём авто под ваш бюджет и пришлём расчёт.
                 </p>
                 <Button asChild className="mt-6" variant="hero">
                   <AnimatedLink to="/#contacts">Оставить заявку</AnimatedLink>
@@ -183,7 +188,10 @@ const Region = () => {
                     whileInView={{ opacity: 1 }}
                     viewport={{ once: true, amount: 0.15 }}
                     transition={{ duration: 0.22, ease: "easeOut", delay: index * 0.03 }}
-                    className="group cursor-pointer overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                    className={getFeaturedCarCardClass(
+                      car.featured,
+                      "group cursor-pointer overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+                    )}
                     tabIndex={0}
                     onClick={() => setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}` })}
                     onKeyDown={(event) => {
@@ -201,6 +209,11 @@ const Region = () => {
                       <div className="absolute right-3 top-3 rounded-full bg-gradient-gold px-3 py-1.5 text-xs font-bold text-accent-foreground">
                         {car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый")}
                       </div>
+                      {car.featured ? (
+                        <div className="absolute bottom-3 left-3 rounded-full bg-background/90 px-3 py-1 text-xs font-bold text-accent shadow-soft backdrop-blur-sm">
+                          Выбор PKMOTORS
+                        </div>
+                      ) : null}
                     </CarPhotoCarousel>
                     <div className="p-6">
                       <div className="mb-4 flex justify-between gap-3">
@@ -213,13 +226,14 @@ const Region = () => {
                           <div className="text-2xl font-bold text-accent">${car.turnkey.toLocaleString()}</div>
                         </div>
                       </div>
-                      <div className="mb-4 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
+                      <div className="mb-4 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
                         <Stat icon={Gauge}>{(car.mileage / 1000).toFixed(0)}k км</Stat>
                         <Stat icon={Fuel}>{car.engine}</Stat>
+                        <Stat icon={Cog}>{car.drive ?? "—"}</Stat>
                         <Stat icon={MapPin}>{car.delivery}</Stat>
                       </div>
                       <p className="mb-4 text-xs text-muted-foreground">
-                        За рубежом: <span className="font-semibold text-foreground">${car.priceAbroad.toLocaleString()}</span>
+                        Средняя цена в Минске: <span className="font-semibold text-foreground">${car.priceAbroad.toLocaleString()}</span>
                       </p>
                       <div className="flex gap-2" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                         <Button

@@ -16,58 +16,93 @@ import {
 import { cn } from "@/lib/utils";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
+import { LeadContactFormFields } from "@/components/site/LeadContactFormFields";
 import { useCms } from "@/lib/cms/useCms";
+import { useToast } from "@/hooks/use-toast";
+import { LeadSubmitError, submitLead } from "@/lib/leads/submitLead";
+import { detectCalculatorDestinationId } from "@/lib/calculator/detectDestination";
+import { findCalculatorSourceByLabel, getCalculatorSourceCountries } from "@/lib/calculator/sourceCountries";
+import { detectPhoneCountryId, formatFullPhone, isValidLocalPhone } from "@/lib/phoneCountries";
 import { scrollToAnchorCentered } from "@/lib/scrollAnchor";
 
 const RATES: Record<string, number> = { USD: 1, EUR: 1.08, KRW: 0.00073, CNY: 0.14 };
 
-const ADDONS = [
-  { id: "selection", label: "Подбор автомобиля", price: 300 },
-  { id: "history", label: "Проверка истории", price: 80 },
-  { id: "video", label: "Фото/видео осмотр", price: 120 },
-  { id: "delivery", label: "Доставка до города клиента", price: 600 },
-  { id: "cert", label: "Сертификация", price: 450 },
-  { id: "insurance", label: "Страхование доставки", price: 250 },
-];
-
 export const CalculatorSection = ({ className }: { className?: string }) => {
   const { content } = useCms();
   const calc = content.calculator;
+
+  const sourceCountries = useMemo(
+    () => getCalculatorSourceCountries(content.countries),
+    [content.countries],
+  );
 
   const sortedDestinations = useMemo(
     () => [...calc.destinations].sort((a, b) => a.sortOrder - b.sortOrder),
     [calc.destinations],
   );
 
+  const activeAddons = useMemo(
+    () => [...calc.addons].filter((item) => item.enabled).sort((a, b) => a.sortOrder - b.sortOrder),
+    [calc.addons],
+  );
+
   const [destinationId, setDestinationId] = useState("");
-  const [country, setCountry] = useState("Корея");
-  const [price, setPrice] = useState("19500");
+  const [country, setCountry] = useState("");
+  const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("USD");
-  const [year, setYear] = useState("2021");
-  const [engineVol, setEngineVol] = useState("2.0");
-  const [engineType, setEngineType] = useState("Бензин");
-  const [body, setBody] = useState("Кроссовер");
-  const [city, setCity] = useState("");
-  const [customs, setCustoms] = useState("Да");
+  const [year, setYear] = useState("");
+  const [engineVol, setEngineVol] = useState("");
+  const [engineType, setEngineType] = useState("");
+  const [body, setBody] = useState("");
+  const [customs, setCustoms] = useState("");
   const [preferentialCustoms, setPreferentialCustoms] = useState(false);
-  const [addons, setAddons] = useState<string[]>(["history"]);
+  const [addons, setAddons] = useState<string[]>([]);
 
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [leadStep, setLeadStep] = useState<"form" | "success">("form");
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
-  const [leadPhone, setLeadPhone] = useState("");
+  const [leadPhoneCountryId, setLeadPhoneCountryId] = useState(detectPhoneCountryId);
+  const [leadPhoneLocal, setLeadPhoneLocal] = useState("");
+  const [leadMessenger, setLeadMessenger] = useState("");
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!sortedDestinations.length) return;
-    setDestinationId((prev) => (sortedDestinations.some((d) => d.id === prev) ? prev : sortedDestinations[0].id));
+    setDestinationId((prev) =>
+      prev && sortedDestinations.some((d) => d.id === prev) ? prev : detectCalculatorDestinationId(sortedDestinations),
+    );
   }, [sortedDestinations]);
+
+  useEffect(() => {
+    if (!country) return;
+    if (!sourceCountries.some((item) => item.label === country)) setCountry("");
+  }, [sourceCountries, country]);
+
+  useEffect(() => {
+    setAddons((prev) => prev.filter((id) => activeAddons.some((item) => item.id === id)));
+  }, [activeAddons]);
+
+  const handleCountryChange = (nextCountry: string) => {
+    setCountry(nextCountry);
+    const source = findCalculatorSourceByLabel(content.countries, nextCountry);
+    if (source) setCurrency(source.defaultCurrency);
+  };
 
   const selectedDest = sortedDestinations.find((d) => d.id === destinationId);
 
   useEffect(() => {
     if (!selectedDest?.preferentialCustoms) setPreferentialCustoms(false);
   }, [selectedDest?.preferentialCustoms, destinationId]);
+
+  const selectedAddons = useMemo(
+    () => activeAddons.filter((item) => addons.includes(item.id)),
+    [activeAddons, addons],
+  );
+
+  const hasPriceInput = price.trim().length > 0 && Number.isFinite(Number.parseFloat(price)) && Number.parseFloat(price) > 0;
+  const formatUsd = (value: number) => (hasPriceInput ? `$${value.toLocaleString()}` : "—");
 
   const result = useMemo(() => {
     const usd = (parseFloat(price) || 0) * (RATES[currency] || 1);
@@ -80,7 +115,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
     const mult = Math.min(Math.max(calc.preferentialCustomsMultiplier, 0), 1);
     const customsFee = preferentialApplied ? Math.round(customsBase * mult) : customsBase;
     const certBase = 350;
-    const addonsTotal = ADDONS.filter((a) => addons.includes(a.id)).reduce((s, a) => s + a.price, 0);
+    const addonsTotal = selectedAddons.reduce((sum, item) => sum + item.priceUsd, 0);
     const total = Math.round(usd + commission + delivery + customsFee + certBase + addonsTotal);
     return {
       usd: Math.round(usd),
@@ -98,6 +133,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
     customs,
     preferentialCustoms,
     addons,
+    selectedAddons,
     selectedDest,
     calc.customsRatePercent,
     calc.customsFixedUsd,
@@ -119,18 +155,63 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
         setLeadStep("form");
         setLeadName("");
         setLeadEmail("");
-        setLeadPhone("");
+        setLeadPhoneCountryId(detectPhoneCountryId());
+        setLeadPhoneLocal("");
+        setLeadMessenger("");
       }, 220);
     }
   };
 
-  const handleLeadSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleLeadSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = leadName.trim();
     const email = leadEmail.trim();
-    const phone = leadPhone.trim();
-    if (!name || !email || !phone) return;
-    setLeadStep("success");
+    if (!name || !email || !isValidLocalPhone(leadPhoneLocal)) return;
+
+    setLeadSubmitting(true);
+    try {
+      const leadContext: Record<string, string | number> = {
+        "Страна покупки": country || "—",
+        "Страна доставки": selectedDest?.label ?? "—",
+        "Стоимость авто за границей": price.trim() ? `${price} ${currency}` : "—",
+        "Год выпуска": year.trim() || "—",
+        "Объём двигателя, л": engineType === "Электро" ? "—" : engineVol.trim() || "—",
+        "Тип двигателя": engineType || "—",
+        "Тип кузова": body || "—",
+        Растаможка: customs || "—",
+        "Льготная растаможка": result.preferentialApplied ? "Да" : "Нет",
+        "Цена авто (USD)": hasPriceInput ? result.usd : "—",
+        "Комиссия (USD)": hasPriceInput ? result.commission : "—",
+        "Доставка (USD)": hasPriceInput ? result.delivery : "—",
+        "Таможня (USD)": hasPriceInput ? result.customsFee : "—",
+        "Сертификация (USD)": hasPriceInput ? result.certBase : "—",
+        "Итого под ключ (USD)": hasPriceInput ? result.total : "—",
+      };
+
+      selectedAddons.forEach((item) => {
+        leadContext[`${item.label} (USD)`] = item.priceUsd;
+      });
+
+      await submitLead({
+        source: "calculator",
+        contact: {
+          name,
+          email,
+          phone: formatFullPhone(leadPhoneCountryId, leadPhoneLocal),
+          messenger: leadMessenger.trim() || undefined,
+        },
+        context: leadContext,
+      });
+      setLeadStep("success");
+    } catch (error: unknown) {
+      toast({
+        title: "Заявка не отправлена",
+        description: error instanceof LeadSubmitError ? error.message : "Попробуйте ещё раз или напишите в мессенджер.",
+        variant: "destructive",
+      });
+    } finally {
+      setLeadSubmitting(false);
+    }
   };
 
   const handleScrollToContacts = () => {
@@ -151,7 +232,8 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
           <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">Калькулятор</div>
           <h1 className="text-balance text-4xl font-bold lg:text-5xl">Калькулятор стоимости авто под ключ</h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Введите параметры — увидите итоговую стоимость и структуру расходов.
+            Укажите параметры авто — получите ориентир по цене «под ключ» и понятную разбивку расходов. Точную сумму
+            менеджер подтвердит после проверки лота.
           </p>
         </div>
 
@@ -159,14 +241,14 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
           <div className="rounded-3xl border border-border bg-card p-6 shadow-card lg:col-span-3 lg:p-8">
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Страна покупки">
-                <Select value={country} onValueChange={setCountry}>
+                <Select value={country || undefined} onValueChange={handleCountryChange} disabled={!sourceCountries.length}>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Выберите страну" />
                   </SelectTrigger>
                   <SelectContent>
-                    {["Корея", "Китай", "США", "Европа", "ОАЭ"].map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
+                    {sourceCountries.map((item) => (
+                      <SelectItem key={item.id} value={item.label}>
+                        {item.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -187,7 +269,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                 </Select>
               </Field>
               <Field label="Стоимость авто за границей">
-                <Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
+                <Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Например, 25000" />
               </Field>
               <Field label="Валюта">
                 <Select value={currency} onValueChange={setCurrency}>
@@ -204,15 +286,12 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                 </Select>
               </Field>
               <Field label="Год выпуска">
-                <Input type="number" value={year} onChange={(e) => setYear(e.target.value)} />
-              </Field>
-              <Field label="Объем двигателя, л">
-                <Input value={engineVol} onChange={(e) => setEngineVol(e.target.value)} />
+                <Input type="number" value={year} onChange={(e) => setYear(e.target.value)} placeholder="2022" />
               </Field>
               <Field label="Тип двигателя">
-                <Select value={engineType} onValueChange={setEngineType}>
+                <Select value={engineType || undefined} onValueChange={setEngineType}>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Выберите тип" />
                   </SelectTrigger>
                   <SelectContent>
                     {["Бензин", "Дизель", "Гибрид", "Электро"].map((c) => (
@@ -223,10 +302,19 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                   </SelectContent>
                 </Select>
               </Field>
+              <Field label="Объем двигателя, л">
+                <Input
+                  value={engineVol}
+                  onChange={(e) => setEngineVol(e.target.value)}
+                  disabled={engineType === "Электро"}
+                  placeholder={engineType === "Электро" ? "Не применимо" : "2.0"}
+                  className={engineType === "Электро" ? "opacity-60" : undefined}
+                />
+              </Field>
               <Field label="Тип кузова">
-                <Select value={body} onValueChange={setBody}>
+                <Select value={body || undefined} onValueChange={setBody}>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Выберите кузов" />
                   </SelectTrigger>
                   <SelectContent>
                     {["Седан", "Кроссовер", "Внедорожник", "Хэтчбек", "Минивэн"].map((c) => (
@@ -237,19 +325,16 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Город доставки">
-                <Input placeholder="Например, Алматы" value={city} onChange={(e) => setCity(e.target.value)} />
-              </Field>
               <Field label="Растаможка">
                 <Select
-                  value={customs}
+                  value={customs || undefined}
                   onValueChange={(v) => {
                     setCustoms(v);
                     if (v === "Нет") setPreferentialCustoms(false);
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Выберите вариант" />
                   </SelectTrigger>
                   <SelectContent>
                     {["Да", "Нет"].map((c) => (
@@ -277,23 +362,27 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
 
             <div className="mt-7">
               <Label className="mb-3 block text-sm font-semibold">Дополнительные услуги</Label>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {ADDONS.map((a) => (
-                  <label
-                    key={a.id}
-                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-accent/50"
-                  >
-                    <Checkbox checked={addons.includes(a.id)} onCheckedChange={() => toggleAddon(a.id)} />
-                    <span className="flex-1 text-sm">{a.label}</span>
-                    <span className="text-xs text-muted-foreground">+${a.price}</span>
-                  </label>
-                ))}
-              </div>
+              {activeAddons.length ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {activeAddons.map((item) => (
+                    <label
+                      key={item.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-accent/50"
+                    >
+                      <Checkbox checked={addons.includes(item.id)} onCheckedChange={() => toggleAddon(item.id)} />
+                      <span className="flex-1 text-sm">{item.label}</span>
+                      <span className="text-xs text-muted-foreground">+${item.priceUsd.toLocaleString()}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Дополнительные услуги не настроены в CMS.</p>
+              )}
             </div>
           </div>
 
           <motion.div
-            key={result.total}
+            key={`${hasPriceInput}-${result.total}-${selectedAddons.map((item) => item.id).join(",")}`}
             initial={{ opacity: 0.6, scale: 0.99 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.3 }}
@@ -304,22 +393,25 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
               <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-accent">
                 <Sparkles className="h-4 w-4" /> Предварительный расчет
               </div>
-              {selectedDest && (
-                <p className="mb-3 text-xs text-on-dark/55">
-                  Доставка в {selectedDest.label}: индикативно ${selectedDest.deliveryUsd.toLocaleString()} — задаётся в CMS.
-                </p>
-              )}
-              <Row label="Цена авто" value={`$${result.usd.toLocaleString()}`} />
-              <Row label="Комиссия компании" value={`$${result.commission.toLocaleString()}`} />
-              <Row label="Доставка" value={`$${result.delivery.toLocaleString()}`} />
-              <Row label={customsRowLabel} value={`$${result.customsFee.toLocaleString()}`} />
-              <Row label="Сертификация" value={`$${result.certBase.toLocaleString()}`} />
-              <Row label="Доп. услуги" value={`$${result.addonsTotal.toLocaleString()}`} />
+              <Row label="Цена авто" value={formatUsd(result.usd)} />
+              <Row label="Комиссия компании" value={formatUsd(result.commission)} />
+              <Row label="Доставка" value={formatUsd(result.delivery)} />
+              <Row label={customsRowLabel} value={formatUsd(result.customsFee)} />
+              <Row label="Сертификация" value={formatUsd(result.certBase)} />
+              {selectedAddons.map((item) => (
+                <Row key={item.id} label={item.label} value={formatUsd(item.priceUsd)} />
+              ))}
 
               <div className="mt-5 border-t border-white/10 pt-5">
                 <div className="text-sm text-on-dark/60">Итоговая стоимость</div>
-                <div className="mt-1 text-4xl font-bold text-accent lg:text-5xl">${result.total.toLocaleString()}</div>
+                <div className="mt-1 text-4xl font-bold text-accent lg:text-5xl">{formatUsd(result.total)}</div>
               </div>
+
+              {!hasPriceInput ? (
+                <p className="mt-4 text-xs leading-relaxed text-on-dark/50">
+                  Укажите стоимость авто за границей — покажем ориентир по сумме «под ключ».
+                </p>
+              ) : null}
 
               <p className="mt-5 text-xs leading-relaxed text-on-dark/50">
                 Расчет является предварительным. Точная стоимость зависит от конкретного автомобиля, курса валют,
@@ -327,12 +419,19 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
               </p>
 
               <div className="mt-6 flex flex-col gap-3">
-                <Button type="button" onClick={handleOpenLeadModal} variant="hero" size="lg" className="w-full px-10">
+                <Button
+                  type="button"
+                  onClick={handleOpenLeadModal}
+                  variant="hero"
+                  size="lg"
+                  className="h-auto min-h-14 w-full rounded-2xl px-12 py-3.5 text-base font-semibold sm:px-16 lg:px-20"
+                >
                   Отправить расчет менеджеру
                 </Button>
-                <Button asChild variant="darkOutline" size="lg" className="w-full px-10">
+                <Button asChild variant="darkOutline" size="lg" className="h-auto min-h-14 w-full rounded-2xl px-12 py-3.5 sm:px-16 lg:px-20">
                   <AnimatedLink
                     to="/#contacts"
+                    className="w-full justify-center text-center text-base font-semibold"
                     onClick={(event) => {
                       event.preventDefault();
                       handleScrollToContacts();
@@ -357,51 +456,22 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                 Отправить расчет менеджеру
               </DialogTitle>
               <DialogDescription className="text-left text-muted-foreground">
-                Укажите контакты — передадим менеджеру сумму ~${result.total.toLocaleString()} и параметры расчета.
+                Оставьте свои контакты — менеджер свяжется с вами в ближайшее время.
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleLeadSubmit} className="space-y-4 px-6 py-5">
-              <div className="space-y-2">
-                <Label htmlFor="lead-name">Имя</Label>
-                <Input
-                  id="lead-name"
-                  name="name"
-                  autoComplete="name"
-                  required
-                  value={leadName}
-                  onChange={(e) => setLeadName(e.target.value)}
-                  placeholder="Как к вам обращаться"
-                  className="rounded-xl transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-accent"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lead-email">Email</Label>
-                <Input
-                  id="lead-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={leadEmail}
-                  onChange={(e) => setLeadEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="rounded-xl transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-accent"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lead-phone">Телефон</Label>
-                <Input
-                  id="lead-phone"
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  required
-                  value={leadPhone}
-                  onChange={(e) => setLeadPhone(e.target.value)}
-                  placeholder="+7 …"
-                  className="rounded-xl transition-shadow duration-200 focus-visible:ring-2 focus-visible:ring-accent"
-                />
-              </div>
+              <LeadContactFormFields
+                name={leadName}
+                email={leadEmail}
+                phoneCountryId={leadPhoneCountryId}
+                phoneLocal={leadPhoneLocal}
+                messenger={leadMessenger}
+                onNameChange={setLeadName}
+                onEmailChange={setLeadEmail}
+                onPhoneCountryChange={setLeadPhoneCountryId}
+                onPhoneLocalChange={setLeadPhoneLocal}
+                onMessengerChange={setLeadMessenger}
+              />
               <DialogFooter className="gap-2 pt-2 sm:gap-2">
                 <Button
                   type="button"
@@ -414,9 +484,10 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                 <Button
                   type="submit"
                   variant="hero"
+                  disabled={leadSubmitting}
                   className="rounded-full transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
                 >
-                  Отправить
+                  {leadSubmitting ? "Отправка…" : "Отправить"}
                 </Button>
               </DialogFooter>
             </form>

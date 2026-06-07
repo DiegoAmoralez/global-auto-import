@@ -6,7 +6,7 @@ import { useCms } from "@/lib/cms/useCms";
 export const Footer = () => {
   const { content } = useCms();
   const { siteSettings } = content;
-  const brand = siteSettings.brandName.replace(/\s+/g, " ").trim() || "PK Motors";
+  const brand = siteSettings.brandName.replace(/\s+/g, " ").trim() || "PKMOTORS";
   const brandUpper = brand.toUpperCase();
   const legal = [...siteSettings.legalLinks].filter((l) => l.visible).sort((a, b) => a.sortOrder - b.sortOrder);
 
@@ -67,11 +67,17 @@ export const Footer = () => {
           </div>
           {legal.length > 0 && (
             <div className="flex flex-wrap gap-5">
-              {legal.map((item) => (
-                <a key={item.id} href={item.href} className="transition-colors hover:text-accent">
-                  {item.label}
-                </a>
-              ))}
+              {legal.map((item) =>
+                isRouterLinkTarget(item.href) ? (
+                  <AnimatedLink key={item.id} to={item.href} className="transition-colors duration-200 hover:text-accent">
+                    {item.label}
+                  </AnimatedLink>
+                ) : (
+                  <a key={item.id} href={item.href} className="transition-colors hover:text-accent">
+                    {item.label}
+                  </a>
+                ),
+              )}
             </div>
           )}
         </div>

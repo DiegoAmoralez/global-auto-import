@@ -2,7 +2,7 @@ import type { MouseEvent } from "react";
 import { motion } from "framer-motion";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, Truck, Calculator, UserCheck, ArrowRight } from "lucide-react";
+import { ShieldCheck, Truck, Calculator, UserCheck } from "lucide-react";
 import defaultHeroImage from "@/assets/hero.jpg";
 import { useCms } from "@/lib/cms/useCms";
 import { appHref, isRouterLinkTarget } from "@/lib/routes";
@@ -36,7 +36,7 @@ export const Hero = () => {
   };
 
   return (
-    <section id="home" className="relative min-h-[min(100dvh,920px)] overflow-hidden bg-surface-dark pt-20">
+    <section id="home" className="relative overflow-hidden bg-surface-dark pt-20">
       <img
         src={heroImage}
         alt={content.hero.imageAlt}
@@ -53,14 +53,14 @@ export const Hero = () => {
       <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black via-black/65 to-transparent" />
       <div className="absolute left-0 top-24 h-80 w-80 rounded-full bg-accent/15 blur-3xl" />
 
-      <div className="container relative z-10 pb-14 pt-12 lg:pt-20">
+      <div className="container relative z-10 pb-8 pt-0 lg:pb-10 lg:pt-2">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: "easeOut" }}
           className="max-w-3xl"
         >
-          <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 backdrop-blur-md rounded-full px-4 py-2 text-on-dark/80 text-xs uppercase tracking-[0.25em] mb-8">
+          <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 backdrop-blur-md rounded-full px-4 py-2 text-on-dark/80 text-xs uppercase tracking-[0.25em] mb-6">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent shadow-[0_0_10px_hsl(var(--accent)/0.45)]" />
             {content.hero.eyebrow}
           </div>
@@ -76,13 +76,9 @@ export const Hero = () => {
           <div className="mt-8 flex flex-wrap gap-4">
             <Button asChild variant="hero" size="xl">
               {isRouterLinkTarget(primaryHref) ? (
-                <AnimatedLink to={primaryHref} className="inline-flex items-center gap-2">
-                  {content.hero.primaryCta.label} <ArrowRight className="h-5 w-5" aria-hidden />
-                </AnimatedLink>
+                <AnimatedLink to={primaryHref}>{content.hero.primaryCta.label}</AnimatedLink>
               ) : (
-                <a href={primaryHref} className="inline-flex items-center gap-2">
-                  {content.hero.primaryCta.label} <ArrowRight className="h-5 w-5" aria-hidden />
-                </a>
+                <a href={primaryHref}>{content.hero.primaryCta.label}</a>
               )}
             </Button>
             <Button asChild variant="darkOutline" size="xl">

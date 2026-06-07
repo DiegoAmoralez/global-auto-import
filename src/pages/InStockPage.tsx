@@ -1,18 +1,22 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { motion } from "framer-motion";
-import { Fuel, Gauge, MapPin, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Fuel, Gauge, MapPin, Cog, CheckCircle2, Lock, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { LeadContactFormFields } from "@/components/site/LeadContactFormFields";
 import { CarPhotoCarousel } from "@/components/site/CarPhotoCarousel";
 import { CarPhotoLightboxDialog } from "@/components/site/CarPhotoLightboxDialog";
 import { ChatWidget } from "@/components/site/ChatWidget";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { useCms } from "@/lib/cms/useCms";
+import { getFeaturedCarCardClass } from "@/lib/cms/carListingUi";
+import { useToast } from "@/hooks/use-toast";
+import { LeadSubmitError, submitLead } from "@/lib/leads/submitLead";
+import { detectPhoneCountryId, formatFullPhone, isValidLocalPhone } from "@/lib/phoneCountries";
 import { type CarCountry } from "@/lib/cms/types";
+import { cn } from "@/lib/utils";
 
 const COUNTRY_FLAGS: Record<CarCountry, string> = {
   Корея: "kr",
@@ -30,11 +34,16 @@ const InStockPage = () => {
   const [bookingStep, setBookingStep] = useState<"form" | "success">("form");
   const [selectedCarTitle, setSelectedCarTitle] = useState("");
   const [bookingName, setBookingName] = useState("");
-  const [bookingPhone, setBookingPhone] = useState("");
+  const [bookingEmail, setBookingEmail] = useState("");
+  const [bookingPhoneCountryId, setBookingPhoneCountryId] = useState(detectPhoneCountryId);
+  const [bookingPhoneLocal, setBookingPhoneLocal] = useState("");
+  const [bookingMessenger, setBookingMessenger] = useState("");
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const { toast } = useToast();
   const [photoLightbox, setPhotoLightbox] = useState<{ photos: string[]; title: string } | null>(null);
 
   useEffect(() => {
-    document.title = "Авто в наличии — PK Motors";
+    document.title = "Авто в наличии — PKMOTORS";
     const meta = document.querySelector('meta[name="description"]') || document.createElement("meta");
     meta.setAttribute("name", "description");
     meta.setAttribute(
@@ -57,15 +66,44 @@ const InStockPage = () => {
         setBookingStep("form");
         setSelectedCarTitle("");
         setBookingName("");
-        setBookingPhone("");
+        setBookingEmail("");
+        setBookingPhoneCountryId(detectPhoneCountryId());
+        setBookingPhoneLocal("");
+        setBookingMessenger("");
       }, 200);
     }
   };
 
-  const handleBookingSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleBookingSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!bookingName.trim() || !bookingPhone.trim()) return;
-    setBookingStep("success");
+    const name = bookingName.trim();
+    const email = bookingEmail.trim();
+    if (!name || !email || !isValidLocalPhone(bookingPhoneLocal)) return;
+
+    setBookingSubmitting(true);
+    try {
+      await submitLead({
+        source: "in_stock_booking",
+        contact: {
+          name,
+          email,
+          phone: formatFullPhone(bookingPhoneCountryId, bookingPhoneLocal),
+          messenger: bookingMessenger.trim() || undefined,
+        },
+        context: {
+          Автомобиль: selectedCarTitle || "—",
+        },
+      });
+      setBookingStep("success");
+    } catch (error: unknown) {
+      toast({
+        title: "Заявка не отправлена",
+        description: error instanceof LeadSubmitError ? error.message : "Попробуйте ещё раз или напишите в мессенджер.",
+        variant: "destructive",
+      });
+    } finally {
+      setBookingSubmitting(false);
+    }
   };
 
   const handlePhotoLightboxOpenChange = (open: boolean) => {
@@ -93,9 +131,9 @@ const InStockPage = () => {
           <div className="container">
             {cars.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-border bg-secondary/20 p-10 text-center">
-                <h2 className="text-2xl font-bold">Авто в наличии пока не добавлены</h2>
+                <h2 className="text-2xl font-bold">Сейчас нет авто в наличии</h2>
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                  Добавьте автомобили в CMS или оставьте заявку — менеджер подберет ближайшие варианты.
+                  Оставьте заявку — подберём машину под ваш запрос и свяжемся с вами.
                 </p>
                 <Button asChild className="mt-6" variant="hero">
                   <AnimatedLink to="/#contacts">Оставить заявку</AnimatedLink>
@@ -110,7 +148,13 @@ const InStockPage = () => {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: "-60px" }}
                     transition={{ duration: 0.28, ease: "easeOut", delay: index * 0.04 }}
-                    className="group cursor-pointer overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                    className={getFeaturedCarCardClass(
+                      car.featured,
+                      cn(
+                        "group cursor-pointer overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+                        car.booked && "border-amber-500/40 bg-secondary/20",
+                      ),
+                    )}
                     tabIndex={0}
                     onClick={() => setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}` })}
                     onKeyDown={(event) => {
@@ -121,6 +165,11 @@ const InStockPage = () => {
                     }}
                     aria-label={`${car.title}: открыть фото`}
                   >
+                    {car.featured ? (
+                      <div className="bg-gradient-gold px-4 py-2 text-center text-xs font-bold uppercase tracking-[0.16em] text-accent-foreground">
+                        Выбор PKMOTORS
+                      </div>
+                    ) : null}
                     <CarPhotoCarousel photos={[car.image, ...(car.images ?? [])]} alt={`${car.title} ${car.year}`}>
                       <div className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-soft backdrop-blur-md">
                         <Flag country={car.country} />
@@ -129,6 +178,12 @@ const InStockPage = () => {
                         {car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый")}
                       </div>
                     </CarPhotoCarousel>
+                    {car.booked ? (
+                      <div className="flex items-center justify-center gap-1.5 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-amber-800 dark:text-amber-300">
+                        <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        Забронировано
+                      </div>
+                    ) : null}
                     <div className="p-6">
                       <div className="mb-4 flex items-start justify-between gap-3">
                         <div>
@@ -136,30 +191,31 @@ const InStockPage = () => {
                           <div className="text-sm text-muted-foreground">{car.year} год · {car.country}</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-xs text-muted-foreground">под ключ</div>
                           <div className="text-2xl font-bold text-accent">${car.turnkey.toLocaleString()}</div>
                         </div>
                       </div>
-                      <div className="mb-4 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
+                      <div className="mb-4 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
                         <Stat icon={Gauge}>{car.mileage > 0 ? `${(car.mileage / 1000).toFixed(0)}k км` : "0 км"}</Stat>
                         <Stat icon={Fuel}>{car.engine}</Stat>
+                        <Stat icon={Cog}>{car.drive ?? "—"}</Stat>
                         <Stat icon={MapPin}>{car.delivery}</Stat>
-                      </div>
-                      <div className="mb-5 flex items-center gap-2 rounded-2xl border border-border bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
-                        <ShieldCheck className="h-4 w-4 text-accent" aria-hidden />
-                        Проверим документы и зафиксируем условия до оплаты.
                       </div>
                       <Button
                         type="button"
-                        size="sm"
-                        variant="hero"
-                        className="w-full"
+                        size={car.featured || car.booked ? "sm" : "default"}
+                        variant={car.booked ? "secondary" : "hero"}
+                        disabled={car.booked}
+                        className={cn(
+                          "w-full transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]",
+                          !car.featured && !car.booked && "h-auto min-h-12 rounded-2xl text-base font-semibold shadow-gold",
+                        )}
                         onClick={(event) => {
                           event.stopPropagation();
+                          if (car.booked) return;
                           handleOpenBooking(car.title);
                         }}
                       >
-                        Забронировать
+                        {car.booked ? "Забронировано" : "Забронировать"}
                       </Button>
                     </div>
                   </motion.article>
@@ -178,56 +234,79 @@ const InStockPage = () => {
         title={photoLightbox?.title ?? ""}
       />
       <Dialog open={bookingOpen} onOpenChange={handleBookingOpenChange}>
-        <DialogContent className="overflow-hidden rounded-3xl border-border p-0 shadow-card sm:max-w-md">
+        <DialogContent className="gap-0 overflow-hidden rounded-3xl border-border p-0 shadow-card sm:max-w-md">
           {bookingStep === "form" ? (
             <>
               <DialogHeader className="space-y-2 border-b border-border bg-secondary/30 px-6 py-5 text-left">
-                <DialogTitle className="text-xl font-bold tracking-tight">Забронировать авто</DialogTitle>
+                <DialogTitle className="text-xl font-bold tracking-tight">Зафиксировать авто за вами</DialogTitle>
                 <DialogDescription className="text-left text-muted-foreground">
-                  {selectedCarTitle ? `Оставьте контакты — менеджер свяжется по ${selectedCarTitle}.` : "Оставьте контакты — менеджер свяжется с вами."}
+                  {selectedCarTitle
+                    ? `Оставьте контакты — менеджер перезвонит в течение 15 минут, проверит ${selectedCarTitle} и закрепит машину без обязательств.`
+                    : "Оставьте контакты — менеджер перезвонит в течение 15 минут и закрепит авто за вами без обязательств."}
                 </DialogDescription>
               </DialogHeader>
+              {selectedCarTitle ? (
+                <div className="border-b border-border bg-accent/5 px-6 py-3 text-sm font-semibold text-foreground">
+                  {selectedCarTitle}
+                </div>
+              ) : null}
               <form onSubmit={handleBookingSubmit} className="space-y-4 px-6 py-5">
-                <div className="space-y-2">
-                  <Label htmlFor="booking-name">Имя</Label>
-                  <Input
-                    id="booking-name"
-                    value={bookingName}
-                    onChange={(event) => setBookingName(event.target.value)}
-                    placeholder="Как к вам обращаться"
-                    autoComplete="name"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="booking-phone">Телефон</Label>
-                  <Input
-                    id="booking-phone"
-                    type="tel"
-                    value={bookingPhone}
-                    onChange={(event) => setBookingPhone(event.target.value)}
-                    placeholder="+375 ..."
-                    autoComplete="tel"
-                    required
-                  />
-                </div>
-                <Button type="submit" variant="hero" size="lg" className="w-full">
-                  Отправить заявку
-                </Button>
+                <LeadContactFormFields
+                  idPrefix="booking"
+                  name={bookingName}
+                  email={bookingEmail}
+                  phoneCountryId={bookingPhoneCountryId}
+                  phoneLocal={bookingPhoneLocal}
+                  messenger={bookingMessenger}
+                  onNameChange={setBookingName}
+                  onEmailChange={setBookingEmail}
+                  onPhoneCountryChange={setBookingPhoneCountryId}
+                  onPhoneLocalChange={setBookingPhoneLocal}
+                  onMessengerChange={setBookingMessenger}
+                />
+                <DialogFooter className="flex-col gap-2 pt-2 sm:flex-col sm:space-x-0">
+                  <Button
+                    type="submit"
+                    variant="hero"
+                    disabled={bookingSubmitting}
+                    className="h-auto min-h-12 w-full rounded-2xl text-base font-semibold shadow-gold transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                  >
+                    {bookingSubmitting ? "Отправка…" : "Отправить заявку"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full rounded-full transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                    onClick={() => handleBookingOpenChange(false)}
+                  >
+                    Отмена
+                  </Button>
+                </DialogFooter>
               </form>
             </>
           ) : (
-            <div className="px-6 py-10 text-center">
-              <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent">
-                <ShieldCheck className="h-7 w-7" aria-hidden />
+            <div className="px-6 py-8 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent">
+                <CheckCircle2 className="h-8 w-8" aria-hidden />
               </div>
-              <DialogTitle className="text-2xl font-bold">Заявка принята</DialogTitle>
-              <DialogDescription className="mx-auto mt-3 max-w-xs text-muted-foreground">
-                Менеджер свяжется с вами и уточнит детали бронирования.
-              </DialogDescription>
-              <Button type="button" variant="secondary" className="mt-6" onClick={() => handleBookingOpenChange(false)}>
-                Закрыть
-              </Button>
+              <DialogHeader className="space-y-2 text-center sm:text-center">
+                <DialogTitle className="text-xl font-bold tracking-tight">Спасибо!</DialogTitle>
+                <DialogDescription className="text-base text-muted-foreground">
+                  {selectedCarTitle
+                    ? `Менеджер свяжется с вами в ближайшее время и подтвердит бронирование ${selectedCarTitle}.`
+                    : "Менеджер свяжется с вами в ближайшее время и подтвердит бронирование."}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="mt-6 justify-center sm:justify-center">
+                <Button
+                  type="button"
+                  variant="hero"
+                  className="h-auto min-h-12 w-full rounded-2xl px-8 text-base font-semibold transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] sm:w-auto sm:min-w-[12rem]"
+                  onClick={() => handleBookingOpenChange(false)}
+                >
+                  Понятно
+                </Button>
+              </DialogFooter>
             </div>
           )}
         </DialogContent>

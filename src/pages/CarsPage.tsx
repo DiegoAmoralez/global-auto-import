@@ -5,7 +5,7 @@ import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 const CarsPage = () => {
   useEffect(() => {
-    document.title = "Примеры новых и б/у авто — PK Motors";
+    document.title = "Примеры новых и б/у авто — PKMOTORS";
     const meta = document.querySelector('meta[name="description"]') || document.createElement("meta");
     meta.setAttribute("name", "description");
     meta.setAttribute("content", "Примеры новых автомобилей и авто с пробегом из Кореи, Китая, США, Европы и ОАЭ с фильтром по стране, двигателю, цене и срокам.");

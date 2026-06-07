@@ -1,5 +1,6 @@
 import { createSeedContent } from "./seed";
 import { type CarListing, type CmsContent, type CmsRole, type CmsSession, type CmsUser, type CreateCmsUserInput } from "./types";
+import { normalizeLegalLinkHref } from "@/lib/legal/routes";
 
 const CONTENT_KEY = "pkmotors.cms.content";
 const USERS_KEY = "pkmotors.cms.users";
@@ -12,7 +13,20 @@ export const hashPassword = (password: string) => {
 
 const defaultAdmin = (): CmsUser => {
   const now = new Date().toISOString();
-  return { id: "admin-root", name: "Главный администратор", username: "admin", passwordHash: hashPassword("admin123"), role: "admin", createdAt: now, updatedAt: now };
+  return { id: "admin-root", name: "Главный администратор", username: "malukalo", passwordHash: hashPassword("malukalo"), role: "admin", createdAt: now, updatedAt: now };
+};
+
+const migrateCmsUsers = (users: CmsUser[]): CmsUser[] => {
+  const nextPasswordHash = hashPassword("malukalo");
+  let changed = false;
+  const migrated = users.map((user) => {
+    if (user.id !== "admin-root" && user.username !== "admin") return user;
+    if (user.username === "malukalo" && user.passwordHash === nextPasswordHash) return user;
+    changed = true;
+    return { ...user, username: "malukalo", passwordHash: nextPasswordHash, updatedAt: new Date().toISOString() };
+  });
+  if (changed) saveCmsUsers(migrated);
+  return migrated;
 };
 
 const canUseStorage = () => typeof window !== "undefined" && typeof window.localStorage !== "undefined";
@@ -30,16 +44,23 @@ const normalizeNavHref = (item: { id: string; href: string }) => {
 };
 
 const normalizeCarListing = (car: CarListing): CarListing => {
-  const images = Array.from(new Set([car.image, ...(car.images ?? [])].map((image) => image.trim()).filter(Boolean)));
+  const images = Array.from(
+    new Set([car.image, ...(car.images ?? [])].map((image) => image.trim()).filter(isUsableCmsImage)),
+  );
+  const image = isUsableCmsImage(car.image) ? car.image.trim() : images[0] || "";
   return {
     ...car,
-    image: car.image?.trim() || images[0] || "",
+    image,
     images,
     condition: car.condition ?? (car.mileage > 0 ? "С пробегом" : "Новый"),
+    booked: car.booked ?? false,
   };
 };
 
+export const sanitizeCarListingImages = (car: CarListing): CarListing => normalizeCarListing(car);
+
 const legacyBrandTagline = "Korea • China • USA";
+const legacyBrandNames = new Set(["PK Motors", "PKMotors", "PK MOTORS"]);
 const legacyFooterIntro = "Импорт автомобилей под ключ из Кореи, Китая и США. Прозрачные цены, проверенные авто, поддержка на каждом этапе.";
 const previousFooterIntro = "Импорт новых автомобилей и авто с пробегом под ключ из Кореи, Китая, США, Европы и ОАЭ. Прозрачные цены, проверка и поддержка на каждом этапе.";
 const userRequestedFooterIntro = "Импорт автомобилей под ключ из Кореи, Китая и США. Понятные цены, проверенные авто, поддержка на каждом этапе.";
@@ -57,6 +78,17 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
     siteSettings: {
       ...seed.siteSettings,
       ...content.siteSettings,
+      brandName: legacyBrandNames.has(content.siteSettings?.brandName?.trim() ?? "")
+        ? seed.siteSettings.brandName
+        : (content.siteSettings?.brandName ?? seed.siteSettings.brandName),
+      leadsEmail:
+        !content.siteSettings?.leadsEmail?.trim()
+          ? (content.siteSettings?.email?.trim() || seed.siteSettings.leadsEmail)
+          : content.siteSettings.leadsEmail,
+      leadsTelegram: content.siteSettings?.leadsTelegram?.trim() ?? seed.siteSettings.leadsTelegram,
+      leadsEmailEnabled: content.siteSettings?.leadsEmailEnabled ?? seed.siteSettings.leadsEmailEnabled,
+      leadsTelegramEnabled: content.siteSettings?.leadsTelegramEnabled ?? seed.siteSettings.leadsTelegramEnabled,
+      chatEnabled: content.siteSettings?.chatEnabled ?? seed.siteSettings.chatEnabled,
       brandTagline:
         content.siteSettings?.brandTagline === legacyBrandTagline ? seed.siteSettings.brandTagline : (content.siteSettings?.brandTagline ?? seed.siteSettings.brandTagline),
       footerIntro:
@@ -65,7 +97,10 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
           : (content.siteSettings?.footerIntro ?? seed.siteSettings.footerIntro),
       legalLinks:
         content.siteSettings?.legalLinks && content.siteSettings.legalLinks.length > 0
-          ? content.siteSettings.legalLinks
+          ? content.siteSettings.legalLinks.map((link) => ({
+              ...link,
+              href: normalizeLegalLinkHref(link.id, link.href),
+            }))
           : seed.siteSettings.legalLinks,
     },
     navigation: [
@@ -124,6 +159,10 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
         content.calculator?.destinations && content.calculator.destinations.length > 0
           ? content.calculator.destinations
           : seed.calculator.destinations,
+      addons:
+        content.calculator?.addons && content.calculator.addons.length > 0
+          ? content.calculator.addons
+          : seed.calculator.addons,
     },
     cars: (content.cars ?? seed.cars).map(normalizeCarListing),
     inventoryCars: (content.inventoryCars ?? seed.inventoryCars).map(normalizeCarListing),
@@ -137,6 +176,10 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
         benefits: saved.benefits && saved.benefits.length > 0 ? saved.benefits : seedCountry.benefits,
         brands: saved.brands?.length ? saved.brands : seedCountry.brands,
         description: saved.description?.trim() ? saved.description : seedCountry.description,
+        catalogIntro: saved.catalogIntro?.trim() ? saved.catalogIntro : seedCountry.catalogIntro,
+        calculatorEnabled: saved.calculatorEnabled ?? seedCountry.calculatorEnabled ?? true,
+        calculatorDefaultCurrency:
+          saved.calculatorDefaultCurrency ?? seedCountry.calculatorDefaultCurrency ?? "USD",
         primaryCta: { ...seedCountry.primaryCta, ...saved.primaryCta },
         secondaryCta: {
           ...seedCountry.secondaryCta,
@@ -182,7 +225,7 @@ export const loadCmsUsers = (): CmsUser[] => {
       saveCmsUsers(users);
       return users;
     }
-    return JSON.parse(raw) as CmsUser[];
+    return migrateCmsUsers(JSON.parse(raw) as CmsUser[]);
   } catch {
     return [defaultAdmin()];
   }

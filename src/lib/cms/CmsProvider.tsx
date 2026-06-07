@@ -8,6 +8,7 @@ import {
   loadCmsContent,
   loadCmsSession,
   loadCmsUsers,
+  normalizeCmsContent,
   parseImportedContent,
   resetCmsContent,
   saveCmsContent,
@@ -34,9 +35,27 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
         const remoteContent = await fetchSupabaseContent();
         remoteOk = true;
         if (!mounted) return;
+
+        const localContent = loadCmsContent();
         if (remoteContent) {
-          setContent(remoteContent);
-          saveCmsContent(remoteContent);
+          const remoteUpdated = Date.parse(remoteContent.updatedAt ?? "");
+          const localUpdated = Date.parse(localContent.updatedAt ?? "");
+          const useRemote = !Number.isFinite(localUpdated) || !Number.isFinite(remoteUpdated) || remoteUpdated >= localUpdated;
+
+          if (useRemote) {
+            const normalizedRemote = normalizeCmsContent(remoteContent);
+            setContent(normalizedRemote);
+            saveCmsContent(normalizedRemote);
+          } else {
+            setContent(localContent);
+            if (session && !isLocalCmsSession(session)) {
+              try {
+                await saveSupabaseContent(session, localContent);
+              } catch {
+                /* локальная версия новее — оставляем её в UI */
+              }
+            }
+          }
         }
       } catch {
         if (mounted) remoteOk = false;
@@ -86,31 +105,49 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [session]);
 
-  const persist = useCallback(async (nextContent: CmsContent) => {
+  const persist = useCallback(async (nextContent: CmsContent): Promise<{ ok: boolean; error?: string; warning?: string }> => {
     setStatus("saving");
     try {
-      saveCmsContent(nextContent);
-      setContent(nextContent);
+      const normalized = normalizeCmsContent(nextContent);
+      saveCmsContent(normalized);
+      setContent(normalized);
+
       if (remoteReady && session && !isLocalCmsSession(session)) {
-        await saveSupabaseContent(session, nextContent);
+        await saveSupabaseContent(session, normalized);
+      } else if (remoteReady && session && isLocalCmsSession(session)) {
+        setStatus("saved");
+        return {
+          ok: true,
+          warning: "Сохранено только в браузере. Чтобы изменения попали на сайт, войдите через malukalo (сессия Supabase, не local:).",
+        };
       }
+
       setStatus("saved");
-    } catch {
+      return { ok: true };
+    } catch (error) {
       setStatus("error");
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Не удалось сохранить контент.",
+      };
     }
   }, [remoteReady, session]);
 
-  const login = useCallback(async (username: string, password: string) => {
+  const updateContent = useCallback(async (updater: (content: CmsContent) => CmsContent) => {
+    return persist({ ...updater(content), updatedAt: new Date().toISOString() });
+  }, [content, persist]);
+
+  const login = useCallback(async (username: string, password: string): Promise<"remote" | "local" | false> => {
     try {
       const remote = await loginSupabaseUser(username, password);
       if (remote) {
         setSession(remote.session);
         saveCmsSession(remote.session);
         setUsers((current) => [remote.user, ...current.filter((user) => user.id !== remote.user.id)]);
-        return true;
+        return "remote";
       }
-    } catch {
-      /* Supabase недоступен или ошибка RPC — пробуем локальных пользователей */
+    } catch (error) {
+      console.warn("[CMS] Supabase login failed, falling back to local session:", error);
     }
 
     const localUsers = loadCmsUsers();
@@ -121,7 +158,7 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
     saveCmsSession(nextSession);
     setSession(nextSession);
     setUsers(localUsers);
-    return true;
+    return "local";
   }, []);
 
   const logout = useCallback(async () => {
@@ -154,16 +191,12 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
     saveCmsUsers(nextUsers);
   }, [remoteReady, session, users]);
 
-  const updateContent = useCallback((updater: (content: CmsContent) => CmsContent) => {
-    void persist({ ...updater(content), updatedAt: new Date().toISOString() });
-  }, [content, persist]);
-
-  const importContent = useCallback((json: string) => {
-    void persist({ ...parseImportedContent(json), updatedAt: new Date().toISOString() });
+  const importContent = useCallback(async (json: string) => {
+    return persist({ ...parseImportedContent(json), updatedAt: new Date().toISOString() });
   }, [persist]);
 
   const exportContent = useCallback(() => JSON.stringify(content, null, 2), [content]);
-  const resetContent = useCallback(() => void persist(resetCmsContent()), [persist]);
+  const resetContent = useCallback(async () => persist(resetCmsContent()), [persist]);
 
   const value = useMemo<CmsContextValue>(() => ({
     content,

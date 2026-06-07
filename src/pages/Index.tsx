@@ -14,7 +14,7 @@ import { useEffect } from "react";
 
 const Index = () => {
   useEffect(() => {
-    document.title = "PK Motors — новые и б/у авто из Кореи, Китая, США, Европы и ОАЭ";
+    document.title = "PKMOTORS — новые и б/у авто из Кореи, Китая, США, Европы и ОАЭ";
     const meta = document.querySelector('meta[name="description"]') || document.createElement("meta");
     meta.setAttribute("name", "description");
     meta.setAttribute(

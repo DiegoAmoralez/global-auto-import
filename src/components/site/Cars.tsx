@@ -2,10 +2,11 @@ import { useMemo, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { Button } from "@/components/ui/button";
-import { Gauge, Fuel, MapPin, type LucideIcon } from "lucide-react";
+import { Gauge, Fuel, MapPin, Cog, type LucideIcon } from "lucide-react";
 import { CarPhotoCarousel } from "@/components/site/CarPhotoCarousel";
 import { CarPhotoLightboxDialog } from "@/components/site/CarPhotoLightboxDialog";
 import { useCms } from "@/lib/cms/useCms";
+import { getFeaturedCarCardClass } from "@/lib/cms/carListingUi";
 import { type CarCountry } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
 
@@ -124,8 +125,10 @@ export const Cars = () => {
         <div className="mb-7 max-w-2xl">
           <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">{heading.kicker}</div>
           <h1 className="text-balance text-4xl font-bold lg:text-6xl">{heading.heading}</h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-            Сравните новые авто и машины с пробегом по стране, двигателю, бюджету и сроку доставки. Это реальные ориентиры для первого расчета.
+          <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground">
+            Новые авто и машины с пробегом из пяти направлений — фильтруйте по стране, двигателю и бюджету. Нашли пример?
+            Запросите расчёт — менеджер уточнит стоимость под ключ. Цены ориентировочны; объявления носят рекламный характер
+            и не являются публичной офертой.
           </p>
         </div>
 
@@ -211,7 +214,10 @@ export const Cars = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.5, delay: i * 0.05 }}
-              className="group cursor-pointer bg-card border border-border rounded-3xl overflow-hidden hover:shadow-card hover:-translate-y-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+              className={getFeaturedCarCardClass(
+                c.featured,
+                "group cursor-pointer bg-card border border-border rounded-3xl overflow-hidden hover:shadow-card hover:-translate-y-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+              )}
               tabIndex={0}
               onClick={() => setPhotoLightbox({ photos: [c.image, ...(c.images ?? [])], title: `${c.title} ${c.year}` })}
               onKeyDown={(event) => {
@@ -229,6 +235,11 @@ export const Cars = () => {
                 <div className="absolute top-3 right-3 bg-gradient-gold text-accent-foreground rounded-full px-3 py-1.5 text-xs font-bold">
                   {c.condition ?? (c.mileage > 0 ? "С пробегом" : "Новый")}
                 </div>
+                {c.featured ? (
+                  <div className="absolute bottom-3 left-3 rounded-full bg-background/90 px-3 py-1 text-xs font-bold text-accent shadow-soft backdrop-blur-sm">
+                    Выбор PKMOTORS
+                  </div>
+                ) : null}
               </CarPhotoCarousel>
               <div className="p-6">
                 <div className="flex items-start justify-between gap-3 mb-4">
@@ -242,14 +253,15 @@ export const Cars = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-xs text-muted-foreground mb-4">
+                <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mb-4 sm:grid-cols-4">
                   <Stat icon={Gauge}>{(c.mileage / 1000).toFixed(0)}k км</Stat>
                   <Stat icon={Fuel}>{c.engine}</Stat>
+                  <Stat icon={Cog}>{c.drive ?? "—"}</Stat>
                   <Stat icon={MapPin}>{c.delivery}</Stat>
                 </div>
 
                 <div className="text-xs text-muted-foreground mb-4">
-                  Цена за рубежом: <span className="font-semibold text-foreground">${c.priceAbroad.toLocaleString()}</span>
+                  Средняя цена в Минске: <span className="font-semibold text-foreground">${c.priceAbroad.toLocaleString()}</span>
                 </div>
 
                 <div className="flex gap-2" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>

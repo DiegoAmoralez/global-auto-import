@@ -3,10 +3,29 @@ import { seedContent } from "./seed";
 import { hashPassword, normalizeCmsContent } from "./storage";
 import { type CmsContent, type CmsRole, type CmsSession, type CmsUser, type CreateCmsUserInput } from "./types";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "https://vfmcwqvelgrhydlbrabq.supabase.co";
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_WM6p2bjqqHpuTVM5QO8kAA_7I1vVKyR";
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "https://dhivmiieiwfaumshoqqk.supabase.co";
 
-export const supabase = createClient(supabaseUrl, supabasePublishableKey);
+const readEnvKey = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** JWT anon key (eyJ...) — нужен для Storage из браузера. Publishable key (sb_publishable_...) не подходит. */
+export const supabaseAnonJwtKey = readEnvKey(import.meta.env.VITE_SUPABASE_ANON_KEY);
+
+export const isSupabaseStorageKeyConfigured = () => supabaseAnonJwtKey.startsWith("eyJ");
+
+export const SUPABASE_STORAGE_KEY_HINT =
+  "Задайте VITE_SUPABASE_ANON_KEY в .env.local — JWT вида eyJ... из Supabase → Settings → API → anon public. Ключ sb_publishable_... для Storage не работает.";
+
+export const assertSupabaseStorageKeyConfigured = () => {
+  if (isSupabaseStorageKeyConfigured()) return;
+  throw new Error(SUPABASE_STORAGE_KEY_HINT);
+};
+
+const supabaseAnonKey =
+  supabaseAnonJwtKey ||
+  readEnvKey(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) ||
+  "sb_publishable_WM6p2bjqqHpuTVM5QO8kAA_7I1vVKyR";
+
+export const supabase = createClient(supabaseUrl, isSupabaseStorageKeyConfigured() ? supabaseAnonJwtKey : supabaseAnonKey);
 
 type DbUser = { id: string; name: string; username: string; role: CmsRole; created_at: string; updated_at: string };
 type LoginResult = DbUser & { token: string };
@@ -29,8 +48,37 @@ export const fetchSupabaseContent = async () => {
 
 export const saveSupabaseContent = async (session: CmsSession | null, content: CmsContent) => {
   if (!session) throw new Error("Для сохранения нужно войти в CMS.");
-  const { error } = await supabase.rpc("cms_save_content", { p_token: session.token, p_content: content });
-  if (error) throw error;
+
+  try {
+    const { error } = await supabase.rpc("cms_save_content", { p_token: session.token, p_content: content });
+    if (error) throw error;
+    return;
+  } catch (error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    const shouldUseApi =
+      message.includes("failed to fetch") ||
+      message.includes("network") ||
+      message.includes("fetch") ||
+      error instanceof TypeError;
+
+    if (!shouldUseApi) {
+      throw error instanceof Error ? error : new Error("Не удалось сохранить контент.");
+    }
+  }
+
+  const response = await fetch("/api/save-cms-content", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Cms-Token": session.token,
+    },
+    body: JSON.stringify({ content }),
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as { error?: string };
+  if (!response.ok) {
+    throw new Error(payload.error ?? `Save failed (${response.status})`);
+  }
 };
 
 export const loginSupabaseUser = async (username: string, password: string) => {
@@ -71,16 +119,4 @@ export const deleteSupabaseUser = async (session: CmsSession | null, userId: str
   if (!session) throw new Error("Для удаления учеток нужно войти в CMS.");
   const { error } = await supabase.rpc("cms_delete_user", { p_token: session.token, p_user_id: userId });
   if (error) throw error;
-};
-
-export const uploadCmsImage = async (file: File) => {
-  const path = `cars/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
-  const contentType = file.type || "image/jpeg";
-  const { error } = await supabase.storage.from("cms-images").upload(path, file, {
-    contentType,
-    upsert: true,
-    cacheControl: "3600",
-  });
-  if (error) throw error;
-  return supabase.storage.from("cms-images").getPublicUrl(path).data.publicUrl;
 };

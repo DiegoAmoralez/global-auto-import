@@ -14,11 +14,16 @@ export const createSeedContent = (): CmsContent => ({
   schemaVersion: CMS_SCHEMA_VERSION,
   updatedAt: new Date().toISOString(),
   siteSettings: {
-    brandName: "PKMotors",
+    brandName: "PKMOTORS",
     brandTagline: "Korea • China • USA • Europe • UAE",
     phone: "+7 700 000 00 00",
     phoneHref: "tel:+77000000000",
     email: "info@pkmotors.com",
+    leadsEmail: "info@pkmotors.com",
+    leadsEmailEnabled: true,
+    leadsTelegram: "",
+    leadsTelegramEnabled: true,
+    chatEnabled: true,
     telegram: "@pkmotors",
     telegramHref: "",
     whatsappLabel: "+7 700 000 00 00",
@@ -27,9 +32,9 @@ export const createSeedContent = (): CmsContent => ({
     footerIntro: "Импорт автомобилей под ключ из Кореи, Китая, США, Европы и UAE. Понятные цены, проверенные авто, поддержка на каждом этапе.",
     footerColumns: [],
     legalLinks: [
-      { id: "legal-privacy", label: "Политика конфиденциальности", href: "#", visible: true, sortOrder: 1 },
-      { id: "legal-terms", label: "Условия работы", href: "#", visible: true, sortOrder: 2 },
-      { id: "legal-user", label: "Пользовательское соглашение", href: "#", visible: true, sortOrder: 3 },
+      { id: "legal-privacy", label: "Политика конфиденциальности", href: "/privacy", visible: true, sortOrder: 1 },
+      { id: "legal-terms", label: "Условия работы", href: "/terms", visible: true, sortOrder: 2 },
+      { id: "legal-user", label: "Пользовательское соглашение", href: "/user-agreement", visible: true, sortOrder: 3 },
     ],
   },
   navigation: [
@@ -90,6 +95,14 @@ export const createSeedContent = (): CmsContent => ({
       { id: "by", label: "Беларусь", deliveryUsd: 1950, sortOrder: 2, preferentialCustoms: true },
       { id: "ru", label: "Россия", deliveryUsd: 2800, sortOrder: 3, preferentialCustoms: false },
     ],
+    addons: [
+      { id: "selection", label: "Подбор автомобиля", priceUsd: 300, enabled: true, sortOrder: 1 },
+      { id: "history", label: "Проверка истории", priceUsd: 80, enabled: true, sortOrder: 2 },
+      { id: "video", label: "Фото/видео осмотр", priceUsd: 120, enabled: true, sortOrder: 3 },
+      { id: "delivery", label: "Доставка до города клиента", priceUsd: 600, enabled: true, sortOrder: 4 },
+      { id: "cert", label: "Сертификация", priceUsd: 450, enabled: true, sortOrder: 5 },
+      { id: "insurance", label: "Страхование доставки", priceUsd: 250, enabled: true, sortOrder: 6 },
+    ],
   },
   countries: [
     {
@@ -98,6 +111,8 @@ export const createSeedContent = (): CmsContent => ({
       name: "Авто из Кореи",
       image: korea,
       description: "Свежие автомобили с понятной историей и быстрым выкупом.",
+      catalogIntro:
+        "Hyundai, Kia, Genesis — ниже живые примеры новых и б/у авто из Кореи, которые уже возили клиентам. Напишите менеджеру — подберём лот под ваш бюджет и пришлём расчёт под ключ. Цены ориентировочные; объявления носят рекламный характер и не являются публичной офертой.",
       benefitsIntro: "Корея уместна, когда важны предсказуемая история машины и понятный расчет до выкупа.",
       benefits: [
         { title: "История и пробег", text: "Сервисные записи и ДТП часто видны до ставки: меньше сюрпризов после приезда." },
@@ -108,6 +123,8 @@ export const createSeedContent = (): CmsContent => ({
       primaryCta: { label: "Смотреть", href: "/korea" },
       secondaryCta: { label: "Рассчитать", href: "/calculator" },
       published: true,
+      calculatorEnabled: true,
+      calculatorDefaultCurrency: "KRW",
       sortOrder: 1,
     },
     {
@@ -116,6 +133,8 @@ export const createSeedContent = (): CmsContent => ({
       name: "Авто из Китая",
       image: china,
       description: "Электро и гибриды с богатой комплектацией.",
+      catalogIntro:
+        "Электро, гибриды и богатые комплектации из Китая — смотрите примеры, с которых удобно начать подбор. Оставьте заявку — найдём авто под ваш запрос и посчитаем доставку с таможней. Указанные суммы ориентировочны; материалы на странице носят рекламный характер.",
       benefitsIntro: "Китай выигрывает там, где нужны экономия на топливе и максимум комфорта за те же деньги.",
       benefits: [
         { title: "Цена за оснащение", text: "За тот же бюджет чаще получаете ассистенты, подогревы, большие экраны и продуманный климат." },
@@ -126,6 +145,8 @@ export const createSeedContent = (): CmsContent => ({
       primaryCta: { label: "Смотреть", href: "/china" },
       secondaryCta: { label: "Рассчитать", href: "/calculator" },
       published: true,
+      calculatorEnabled: true,
+      calculatorDefaultCurrency: "CNY",
       sortOrder: 2,
     },
     {
@@ -134,6 +155,8 @@ export const createSeedContent = (): CmsContent => ({
       name: "Авто из США",
       image: usa,
       description: "Авто с аукционов с проверкой рисков до выкупа.",
+      catalogIntro:
+        "Премиум, редкие моторы и лоты с аукционов США — ниже типичные варианты для старта. Запросите расчёт — проверим историю до ставки и назовём точную сумму под ключ. Цены на странице — ориентир; объявления носят рекламный характер и не являются публичной офертой.",
       benefitsIntro: "США подходят для редких комплектаций и моторов, когда готовы действовать через лот и отчеты.",
       benefits: [
         { title: "Выбор лотов", text: "Аукционы и дилеры дают комплектации и двигатели, которые редко попадают в Корею или Китай." },
@@ -144,6 +167,8 @@ export const createSeedContent = (): CmsContent => ({
       primaryCta: { label: "Смотреть", href: "/usa" },
       secondaryCta: { label: "Рассчитать", href: "/calculator" },
       published: true,
+      calculatorEnabled: true,
+      calculatorDefaultCurrency: "USD",
       sortOrder: 3,
     },
     {
@@ -152,6 +177,8 @@ export const createSeedContent = (): CmsContent => ({
       name: "Авто из Европы",
       image: bmw,
       description: "Новые и б/у автомобили от дилеров и проверенных площадок Европы.",
+      catalogIntro:
+        "Аккуратные б/у и новые авто из Европы — BMW, Mercedes, Volvo и другие бренды с понятной историей. Выберите пример или опишите задачу — менеджер подберёт лот и посчитает под ключ. Цены ориентировочны; информация на странице носит рекламный характер.",
       benefitsIntro: "Европа подходит, когда важны аккуратная эксплуатация, дизельные версии, универсалы, премиум и понятная сервисная история.",
       benefits: [
         { title: "Дилерская история", text: "Часто доступны сервисные записи, комплектации и прозрачный пробег до бронирования." },
@@ -162,6 +189,8 @@ export const createSeedContent = (): CmsContent => ({
       primaryCta: { label: "Смотреть", href: "/europe" },
       secondaryCta: { label: "Рассчитать", href: "/calculator" },
       published: true,
+      calculatorEnabled: true,
+      calculatorDefaultCurrency: "EUR",
       sortOrder: 4,
     },
     {
@@ -170,6 +199,8 @@ export const createSeedContent = (): CmsContent => ({
       name: "Авто из ОАЭ",
       image: hero,
       description: "Новые и почти новые автомобили из дилерских складов и шоурумов ОАЭ.",
+      catalogIntro:
+        "Свежие премиальные SUV и почти новые авто из ОАЭ — ниже варианты из наших поставок. Запросите расчёт — подберём комплектацию под бюджет и срок. Указанные суммы ориентировочны; материалы носят рекламный характер и не являются публичной офертой.",
       benefitsIntro: "ОАЭ интересны для свежих комплектаций, премиальных SUV и автомобилей с небольшим пробегом.",
       benefits: [
         { title: "Свежие года", text: "Много машин 2022-2025 годов: новые, демо и с небольшим пробегом." },
@@ -180,22 +211,24 @@ export const createSeedContent = (): CmsContent => ({
       primaryCta: { label: "Смотреть", href: "/uae" },
       secondaryCta: { label: "Рассчитать", href: "/calculator" },
       published: true,
+      calculatorEnabled: true,
+      calculatorDefaultCurrency: "USD",
       sortOrder: 5,
     },
   ],
   cars: [
-    { id: "1", title: "Hyundai Santa Fe", year: 2021, country: "Корея", flag: "🇰🇷", priceAbroad: 19500, turnkey: 27900, mileage: 62000, engine: "Дизель", condition: "С пробегом", image: santafe, delivery: "30-45 дней", published: true, featured: true, sortOrder: 1 },
-    { id: "2", title: "Zeekr 001", year: 2023, country: "Китай", flag: "🇨🇳", priceAbroad: 31000, turnkey: 38500, mileage: 12000, engine: "Электро", condition: "С пробегом", image: zeekr, delivery: "25-40 дней", published: true, featured: true, sortOrder: 2 },
-    { id: "3", title: "Tesla Model Y", year: 2022, country: "США", flag: "🇺🇸", priceAbroad: 29000, turnkey: 36900, mileage: 28000, engine: "Электро", condition: "С пробегом", image: tesla, delivery: "40-60 дней", published: true, featured: true, sortOrder: 3 },
-    { id: "4", title: "Kia Sorento", year: 2020, country: "Корея", flag: "🇰🇷", priceAbroad: 18000, turnkey: 25700, mileage: 74000, engine: "Дизель", condition: "С пробегом", image: sorento, delivery: "30-45 дней", published: true, featured: false, sortOrder: 4 },
-    { id: "5", title: "Li Auto L7", year: 2023, country: "Китай", flag: "🇨🇳", priceAbroad: 34000, turnkey: 42000, mileage: 10000, engine: "Гибрид", condition: "С пробегом", image: liauto, delivery: "25-40 дней", published: true, featured: false, sortOrder: 5 },
-    { id: "6", title: "BMW X5", year: 2021, country: "Европа", flag: "🇪🇺", priceAbroad: 39000, turnkey: 49500, mileage: 45000, engine: "Бензин", condition: "С пробегом", image: bmw, delivery: "35-55 дней", published: true, featured: false, sortOrder: 6 },
-    { id: "7", title: "Toyota Land Cruiser 300", year: 2024, country: "ОАЭ", flag: "🇦🇪", priceAbroad: 76000, turnkey: 89500, mileage: 0, engine: "Бензин", condition: "Новый", image: hero, delivery: "30-50 дней", published: true, featured: false, sortOrder: 7 },
+    { id: "1", title: "Hyundai Santa Fe", year: 2021, country: "Корея", flag: "🇰🇷", priceAbroad: 19500, turnkey: 27900, mileage: 62000, engine: "Дизель", drive: "Полный", condition: "С пробегом", image: santafe, delivery: "30-45 дней", published: true, featured: true, booked: false, sortOrder: 1 },
+    { id: "2", title: "Zeekr 001", year: 2023, country: "Китай", flag: "🇨🇳", priceAbroad: 31000, turnkey: 38500, mileage: 12000, engine: "Электро", drive: "Полный", condition: "С пробегом", image: zeekr, delivery: "25-40 дней", published: true, featured: true, booked: false, sortOrder: 2 },
+    { id: "3", title: "Tesla Model Y", year: 2022, country: "США", flag: "🇺🇸", priceAbroad: 29000, turnkey: 36900, mileage: 28000, engine: "Электро", drive: "Полный", condition: "С пробегом", image: tesla, delivery: "40-60 дней", published: true, featured: true, booked: false, sortOrder: 3 },
+    { id: "4", title: "Kia Sorento", year: 2020, country: "Корея", flag: "🇰🇷", priceAbroad: 18000, turnkey: 25700, mileage: 74000, engine: "Дизель", drive: "Полный", condition: "С пробегом", image: sorento, delivery: "30-45 дней", published: true, featured: false, booked: false, sortOrder: 4 },
+    { id: "5", title: "Li Auto L7", year: 2023, country: "Китай", flag: "🇨🇳", priceAbroad: 34000, turnkey: 42000, mileage: 10000, engine: "Гибрид", drive: "Полный", condition: "С пробегом", image: liauto, delivery: "25-40 дней", published: true, featured: false, booked: false, sortOrder: 5 },
+    { id: "6", title: "BMW X5", year: 2021, country: "Европа", flag: "🇪🇺", priceAbroad: 39000, turnkey: 49500, mileage: 45000, engine: "Бензин", drive: "Полный", condition: "С пробегом", image: bmw, delivery: "35-55 дней", published: true, featured: false, booked: false, sortOrder: 6 },
+    { id: "7", title: "Toyota Land Cruiser 300", year: 2024, country: "ОАЭ", flag: "🇦🇪", priceAbroad: 76000, turnkey: 89500, mileage: 0, engine: "Бензин", drive: "Полный", condition: "Новый", image: hero, delivery: "30-50 дней", published: true, featured: false, booked: false, sortOrder: 7 },
   ],
   inventoryCars: [
-    { id: "stock-1", title: "Hyundai Santa Fe", year: 2021, country: "Корея", flag: "🇰🇷", priceAbroad: 19500, turnkey: 27900, mileage: 62000, engine: "Дизель", condition: "С пробегом", image: santafe, delivery: "В наличии", published: true, featured: true, sortOrder: 1 },
-    { id: "stock-2", title: "Zeekr 001", year: 2023, country: "Китай", flag: "🇨🇳", priceAbroad: 31000, turnkey: 38500, mileage: 12000, engine: "Электро", condition: "С пробегом", image: zeekr, delivery: "В наличии", published: true, featured: true, sortOrder: 2 },
-    { id: "stock-3", title: "Toyota Land Cruiser 300", year: 2024, country: "ОАЭ", flag: "🇦🇪", priceAbroad: 76000, turnkey: 89500, mileage: 0, engine: "Бензин", condition: "Новый", image: hero, delivery: "Под заказ / резерв", published: true, featured: true, sortOrder: 3 },
+    { id: "stock-1", title: "Hyundai Santa Fe", year: 2021, country: "Корея", flag: "🇰🇷", priceAbroad: 19500, turnkey: 27900, mileage: 62000, engine: "Дизель", drive: "Полный", condition: "С пробегом", image: santafe, delivery: "В наличии", published: true, featured: true, booked: false, sortOrder: 1 },
+    { id: "stock-2", title: "Zeekr 001", year: 2023, country: "Китай", flag: "🇨🇳", priceAbroad: 31000, turnkey: 38500, mileage: 12000, engine: "Электро", drive: "Полный", condition: "С пробегом", image: zeekr, delivery: "В наличии", published: true, featured: true, booked: false, sortOrder: 2 },
+    { id: "stock-3", title: "Toyota Land Cruiser 300", year: 2024, country: "ОАЭ", flag: "🇦🇪", priceAbroad: 76000, turnkey: 89500, mileage: 0, engine: "Бензин", drive: "Полный", condition: "Новый", image: hero, delivery: "Под заказ / резерв", published: true, featured: true, booked: true, sortOrder: 3 },
   ],
 });
 

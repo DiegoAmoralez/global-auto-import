@@ -31,14 +31,33 @@ export const Manager = () => (
               выбрать страну покупки, подобрать авто, объяснить расходы и контролировать процесс
               доставки.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild variant="hero" size="lg">
-                <a href="#contact-request" onClick={handleScrollToRequestForm} className="gap-2">
+            <div className="mt-7 flex w-full max-w-2xl flex-col gap-4 sm:flex-row sm:items-stretch">
+              <Button
+                asChild
+                variant="hero"
+                size="lg"
+                className="h-14 min-h-0 w-full min-w-0 flex-1 px-8 shadow-soft transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-gold sm:min-w-[14rem] active:scale-[0.98] active:duration-150 active:ease-in"
+              >
+                <a
+                  href="#contact-request"
+                  onClick={handleScrollToRequestForm}
+                  className="inline-flex w-full items-center justify-center gap-2 font-semibold"
+                >
                   <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
                   Связаться с менеджером
                 </a>
               </Button>
-              <Button asChild variant="goldOutline" size="lg"><a href="tel:+77000000000"><Phone /> Позвонить</a></Button>
+              <Button
+                asChild
+                variant="goldOutline"
+                size="lg"
+                className="h-14 min-h-0 w-full min-w-0 flex-1 px-8 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md sm:min-w-[14rem] active:scale-[0.98] active:duration-150 active:ease-in"
+              >
+                <a href="tel:+77000000000" className="inline-flex w-full items-center justify-center gap-2 font-semibold">
+                  <Phone className="h-5 w-5 shrink-0" aria-hidden />
+                  Позвонить
+                </a>
+              </Button>
             </div>
           </div>
 

@@ -5,7 +5,7 @@ import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 const CalculatorPage = () => {
   useEffect(() => {
-    document.title = "Калькулятор стоимости — PK Motors";
+    document.title = "Калькулятор стоимости — PKMOTORS";
     const meta = document.querySelector('meta[name="description"]') || document.createElement("meta");
     meta.setAttribute("name", "description");
     meta.setAttribute(

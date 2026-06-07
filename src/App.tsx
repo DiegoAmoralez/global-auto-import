@@ -8,11 +8,14 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { PageTransition } from "@/components/site/PageTransition";
 import Admin from "./pages/Admin.tsx";
 import CalculatorPage from "./pages/CalculatorPage.tsx";
+import VipCalculatorPage from "./pages/VipCalculatorPage.tsx";
 import CarsPage from "./pages/CarsPage.tsx";
 import InStockPage from "./pages/InStockPage.tsx";
 import Index from "./pages/Index.tsx";
+import LegalPage from "./pages/LegalPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Region from "./pages/Region.tsx";
+import { LEGAL_PATHS } from "@/lib/legal/routes";
 
 const queryClient = new QueryClient();
 
@@ -30,7 +33,11 @@ const App = () => (
               <Route path="/cars" element={<CarsPage />} />
               <Route path="/in-stock" element={<InStockPage />} />
               <Route path="/calculator" element={<CalculatorPage />} />
+              <Route path="/vip_calculator" element={<VipCalculatorPage />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path={LEGAL_PATHS.privacy} element={<LegalPage />} />
+              <Route path={LEGAL_PATHS.terms} element={<LegalPage />} />
+              <Route path={LEGAL_PATHS.userAgreement} element={<LegalPage />} />
               <Route path="/:slug" element={<Region />} />
               <Route path="*" element={<NotFound />} />
             </Route>

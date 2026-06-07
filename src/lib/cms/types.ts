@@ -4,6 +4,7 @@ export type CmsRole = "admin" | "editor" | "viewer";
 export type CmsSaveStatus = "idle" | "saving" | "saved" | "error";
 export type CarCountry = "Корея" | "Китай" | "США" | "Европа" | "ОАЭ";
 export type EngineType = "Бензин" | "Дизель" | "Гибрид" | "Электро";
+export type DriveType = "Передний" | "Задний" | "Полный";
 export type CarCondition = "Новый" | "С пробегом";
 
 export type CmsUser = {
@@ -52,12 +53,15 @@ export type CarListing = {
   turnkey: number;
   mileage: number;
   engine: EngineType;
+  drive?: DriveType;
   condition?: CarCondition;
   image: string;
   images?: string[];
   delivery: string;
   published: boolean;
   featured: boolean;
+  /** Только для «Авто в наличии»: машина уже забронирована */
+  booked: boolean;
   sortOrder: number;
 };
 
@@ -76,8 +80,19 @@ export type CalculatorDestinationOption = {
   preferentialCustoms: boolean;
 };
 
+export type CalculatorCurrency = "USD" | "EUR" | "KRW" | "CNY";
+
+export type CalculatorAddonOption = {
+  id: string;
+  label: string;
+  priceUsd: number;
+  enabled: boolean;
+  sortOrder: number;
+};
+
 export type CalculatorSettings = {
   destinations: CalculatorDestinationOption[];
+  addons: CalculatorAddonOption[];
   /** Процент от цены авто в USD в формуле таможни */
   customsRatePercent: number;
   /** Фиксированная часть таможни, USD */
@@ -94,12 +109,18 @@ export type ImportCountry = {
   name: string;
   image: string;
   description: string;
+  /** Текст блока «Каталог по этой стране» */
+  catalogIntro: string;
   benefitsIntro: string;
   benefits: RegionBenefit[];
   brands: string[];
   primaryCta: Cta;
   secondaryCta: Cta;
   published: boolean;
+  /** Показывать страну в калькуляторе как «страна покупки» */
+  calculatorEnabled: boolean;
+  /** Валюта по умолчанию при выборе страны покупки */
+  calculatorDefaultCurrency: CalculatorCurrency;
   sortOrder: number;
 };
 
@@ -112,6 +133,16 @@ export type CmsContent = {
     phone: string;
     phoneHref: string;
     email: string;
+    /** Email администратора — на него уходят все заявки с форм сайта */
+    leadsEmail: string;
+    /** Включить отправку заявок на email */
+    leadsEmailEnabled: boolean;
+    /** Telegram-канал или chat_id для дублирования заявок (@channel или -100...) */
+    leadsTelegram: string;
+    /** Включить дублирование заявок в Telegram */
+    leadsTelegramEnabled: boolean;
+    /** Показывать виджет чата на сайте */
+    chatEnabled: boolean;
     telegram: string;
     /** Полная ссылка на Telegram; если пусто — собирается из ника @username */
     telegramHref: string;
