@@ -70,16 +70,6 @@ export type RegionBenefit = {
   text: string;
 };
 
-export type CalculatorDestinationOption = {
-  id: string;
-  label: string;
-  /** Индикативная доставка до клиента в стране назначения, USD */
-  deliveryUsd: number;
-  sortOrder: number;
-  /** Показать опцию льготной растаможки (напр. для РБ: −50% к таможне) */
-  preferentialCustoms: boolean;
-};
-
 export type CalculatorCurrency = "USD" | "EUR" | "KRW" | "CNY";
 
 export type CalculatorAddonOption = {
@@ -90,17 +80,40 @@ export type CalculatorAddonOption = {
   sortOrder: number;
 };
 
-export type CalculatorSettings = {
-  destinations: CalculatorDestinationOption[];
+export type CalculatorCountrySettings = {
+  /** Процент за перевод от цены авто (0.07 = 7%) */
+  transferPercent: number;
+  /** Фиксированная часть комиссии за перевод, USD */
+  transferFixedUsd: number;
+  /** Доставка в Республику Беларусь, USD */
+  deliveryUsd: number;
   addons: CalculatorAddonOption[];
-  /** Процент от цены авто в USD в формуле таможни */
-  customsRatePercent: number;
-  /** Фиксированная часть таможни, USD */
-  customsFixedUsd: number;
+};
+
+/** Глобальные настройки калькулятора (одинаковые для всех стран покупки) */
+export type CalculatorSettings = {
   /** Текст чекбокса льготной растаможки (РБ) */
   preferentialCustomsLabel: string;
   /** Итог таможни умножается на это число при включённой льготе (0.5 = платите половину) */
   preferentialCustomsMultiplier: number;
+  /** Пошлина для электромобилей: % от таможенной стоимости */
+  electricPercentRate: number;
+  /** Пошлина для электромобилей: минимум EUR/см³ (0 — не применяется) */
+  electricMinRatePerCm3: number;
+  electricWarning: string;
+  hybridWarning: string;
+  /** 1 EUR = X USD */
+  eurUsdRate: number;
+  /** Утилизационный сбор РБ: физлицо, до 3 лет включительно, BYN */
+  utilFeeIndividualUpTo3YearsByn: number;
+  /** Утилизационный сбор РБ: физлицо, более 3 лет, BYN */
+  utilFeeIndividualOver3YearsByn: number;
+  /** Сообщение для юрлиц/ИП */
+  utilFeeLegalEntityMessage: string;
+  /** Предупреждение о максимальной ставке */
+  utilFeeDocumentsWarning: string;
+  /** 1 BYN = X USD */
+  bynUsdRate: number;
 };
 
 export type ImportCountry = {
@@ -121,6 +134,8 @@ export type ImportCountry = {
   calculatorEnabled: boolean;
   /** Валюта по умолчанию при выборе страны покупки */
   calculatorDefaultCurrency: CalculatorCurrency;
+  /** Настройки расчёта для этой страны покупки (без стран доставки) */
+  calculatorSettings: CalculatorCountrySettings;
   sortOrder: number;
 };
 

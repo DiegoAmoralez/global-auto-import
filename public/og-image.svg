@@ -1,46 +1,108 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="PKMOTORS — лучшие машины только через нас">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="PKMOTORS — импорт авто под ключ">
   <defs>
-    <radialGradient id="glow" cx="75%" cy="18%" r="70%">
-      <stop offset="0" stop-color="#2f2f2f" />
-      <stop offset="0.45" stop-color="#111111" />
-      <stop offset="1" stop-color="#050505" />
-    </radialGradient>
-    <linearGradient id="line" x1="0" x2="1" y1="0" y2="0">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16" />
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    <linearGradient id="bgBase" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#0c0c0c" />
+      <stop offset="55%" stop-color="#050505" />
+      <stop offset="100%" stop-color="#030303" />
     </linearGradient>
+    <linearGradient id="heroFade" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.88" />
+      <stop offset="42%" stop-color="#000000" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.2" />
+    </linearGradient>
+    <radialGradient id="goldGlow" cx="28%" cy="38%" r="52%">
+      <stop offset="0%" stop-color="#E8C04A" stop-opacity="0.22" />
+      <stop offset="45%" stop-color="#C8920F" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#050505" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F0D060" />
+      <stop offset="50%" stop-color="#DFAF2A" />
+      <stop offset="100%" stop-color="#B8860B" />
+    </linearGradient>
+    <linearGradient id="goldText" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5D76E" />
+      <stop offset="100%" stop-color="#C8920F" />
+    </linearGradient>
+    <filter id="goldDot" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <clipPath id="photoClip">
+      <rect x="680" y="0" width="520" height="630" />
+    </clipPath>
   </defs>
 
-  <rect width="1200" height="630" fill="url(#glow)" />
-  <rect x="56" y="56" width="1088" height="518" rx="44" fill="#050505" stroke="#ffffff" stroke-opacity="0.12" />
-  <path d="M646 92h382" stroke="url(#line)" stroke-width="2" />
-  <path d="M646 538h382" stroke="url(#line)" stroke-width="2" />
-
-  <g transform="translate(92 118)">
-    <rect width="260" height="260" rx="46" fill="#000000" stroke="#ffffff" stroke-opacity="0.12" />
-    <path d="M54 129c0-41.2 32-74.9 72.4-78.4v43H89.2C69.9 93.6 54 109.4 54 129Z" fill="#ffffff" />
-    <path d="M54 131c.9 39 30.7 70.9 69.3 76.8v-41.2H89.2C69.9 166.6 54 150.8 54 131Z" fill="#ffffff" />
-    <path d="M74.2 130c0-17.5 14-31.5 31.5-31.5h17.1v63h-17.1c-17.5 0-31.5-14-31.5-31.5Z" fill="#ffffff" />
-    <path d="M145.2 51.5c22.4 4.8 41.6 19.3 52.6 39l-52.6 31.1V51.5Z" fill="#ffffff" />
-    <path d="M162.3 130.4 212 101.5c2.6 8.8 3.9 18 3.9 27.6 0 10.5-1.8 20.6-4.8 29.8l-48.8-28.5Z" fill="#ffffff" />
-    <path d="M145.2 139.2 200.4 173c-12 18-31.6 31.1-55.2 35.1v-68.9Z" fill="#ffffff" />
+  <!-- Photo layer (abstract automotive mood) -->
+  <g clip-path="url(#photoClip)">
+    <rect x="680" y="0" width="520" height="630" fill="#121212" />
+    <rect x="680" y="0" width="520" height="630" fill="url(#goldGlow)" opacity="0.35" />
+    <!-- stylized car silhouette -->
+    <path d="M620 420 Q760 340 920 360 T1180 400 L1200 630 L680 630 Z" fill="#1a1a1a" />
+    <path d="M700 400 Q860 320 1020 340 T1200 390 L1200 630 L680 630 Z" fill="#222222" />
+    <ellipse cx="920" cy="470" rx="280" ry="90" fill="#DFAF2A" opacity="0.06" />
+    <path d="M740 430 Q900 380 1080 400" stroke="#DFAF2A" stroke-width="2" fill="none" opacity="0.35" />
+    <rect x="680" y="0" width="520" height="630" fill="url(#heroFade)" />
   </g>
 
-  <g transform="translate(92 420)">
-    <text x="0" y="0" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="3">PKMOTORS</text>
-    <text x="0" y="48" fill="#b9b9b9" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" letter-spacing="5">KOREA &#183; CHINA &#183; USA</text>
-  </g>
+  <rect width="1200" height="630" fill="url(#bgBase)" />
+  <rect width="720" height="630" fill="url(#goldGlow)" />
+  <rect y="0" width="1200" height="5" fill="url(#goldBar)" />
 
-  <g transform="translate(430 150)">
-    <text x="0" y="0" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="900">
-      <tspan x="0" dy="0">&#x041B;&#x0443;&#x0447;&#x0448;&#x0438;&#x0435; &#x043C;&#x0430;&#x0448;&#x0438;&#x043D;&#x044B; &#x2014;</tspan>
-      <tspan x="0" dy="92">&#x0442;&#x043E;&#x043B;&#x044C;&#x043A;&#x043E; &#x0447;&#x0435;&#x0440;&#x0435;&#x0437; &#x043D;&#x0430;&#x0441;</tspan>
+  <!-- Content -->
+  <g transform="translate(72 88)">
+    <!-- Brand -->
+    <g transform="translate(0 0)">
+      <rect width="88" height="88" rx="20" fill="#000000" stroke="#ffffff" stroke-opacity="0.12" />
+      <rect x="1" y="1" width="86" height="86" rx="19" fill="none" stroke="url(#goldBar)" stroke-opacity="0.45" stroke-width="1.5" />
+      <g transform="translate(18 16) scale(1.65)">
+        <path d="M16 32c0-9.4 7.3-17.1 16.5-17.9v9.8H24c-4.4 0-8 3.6-8 8.1Z" fill="#ffffff" />
+        <path d="M16 32.4c.2 8.9 7 16.2 15.8 17.5v-9.4H24c-4.4 0-8-3.6-8-8.1Z" fill="#ffffff" />
+        <path d="M20.6 32.2c0-4 3.2-7.2 7.2-7.2h3.9v14.4h-3.9c-4 0-7.2-3.2-7.2-7.2Z" fill="#ffffff" />
+        <path d="M36.8 14.3c5.1 1.1 9.5 4.4 12 8.9l-12 7.1v-16Z" fill="#ffffff" />
+        <path d="M40.7 32.3 52 25.7c.6 2 .9 4.1.9 6.3 0 2.4-.4 4.7-1.1 6.8l-11.1-6.5Z" fill="#ffffff" />
+        <path d="M36.8 34.3 49.4 42c-2.7 4.1-7.2 7.1-12.6 8V34.3Z" fill="#ffffff" />
+      </g>
+      <text x="112" y="38" fill="#FAF8F5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="36" font-weight="800" letter-spacing="1">PKMOTORS</text>
+      <text x="112" y="68" fill="url(#goldText)" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="3.8">KOREA &#183; CHINA &#183; USA &#183; EUROPE &#183; UAE</text>
+    </g>
+
+    <!-- Eyebrow -->
+    <g transform="translate(0 128)">
+      <rect x="0" y="0" width="490" height="40" rx="20" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12" />
+      <circle cx="22" cy="20" r="5" fill="url(#goldBar)" filter="url(#goldDot)" />
+      <text x="38" y="26" fill="#FAF8F5" fill-opacity="0.85" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.8">&#x041D;&#x041E;&#x0412;&#x042B;&#x0415; &#x0410;&#x0412;&#x0422;&#x041E; &#x0418; &#x0410;&#x0412;&#x0422;&#x041E; &#x0421; &#x041F;&#x0420;&#x041E;&#x0411;&#x0415;&#x0413;&#x041E;&#x041C; &#x041F;&#x041E;&#x0414; &#x041A;&#x041B;&#x042E;&#x0427;</text>
+    </g>
+
+    <!-- Headline (hero copy) -->
+    <text x="0" y="248" fill="#FAF8F5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="58" font-weight="800" letter-spacing="-0.5">
+      <tspan x="0" dy="0">&#x041F;&#x0440;&#x0438;&#x0432;&#x0435;&#x0437;&#x0435;&#x043C; &#x0430;&#x0432;&#x0442;&#x043E;&#x043C;&#x043E;&#x0431;&#x0438;&#x043B;&#x044C;</tspan>
+      <tspan x="0" dy="68">&#x0441; &#x043F;&#x043E;&#x043D;&#x044F;&#x0442;&#x043D;&#x043E;&#x0439; &#x0446;&#x0435;&#x043D;&#x043E;&#x0439; &#x0434;&#x043E; &#x0432;&#x044B;&#x043A;&#x0443;&#x043F;&#x0430;</tspan>
     </text>
-    <text x="0" y="230" fill="#d7d7d7" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="600">
-      <tspan x="0" dy="0">&#x0410;&#x0432;&#x0442;&#x043E; &#x0438;&#x0437; &#x041A;&#x043E;&#x0440;&#x0435;&#x0438;, &#x041A;&#x0438;&#x0442;&#x0430;&#x044F; &#x0438; &#x0421;&#x0428;&#x0410; &#x043F;&#x043E;&#x0434; &#x043A;&#x043B;&#x044E;&#x0447;:</tspan>
-      <tspan x="0" dy="44">&#x043F;&#x043E;&#x0434;&#x0431;&#x043E;&#x0440;, &#x043F;&#x0440;&#x043E;&#x0432;&#x0435;&#x0440;&#x043A;&#x0430;, &#x0434;&#x043E;&#x0441;&#x0442;&#x0430;&#x0432;&#x043A;&#x0430; &#x0438; &#x043E;&#x0444;&#x043E;&#x0440;&#x043C;&#x043B;&#x0435;&#x043D;&#x0438;&#x0435;.</tspan>
+
+    <!-- Subhead -->
+    <text x="0" y="400" fill="#FAF8F5" fill-opacity="0.72" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="500">
+      &#x041F;&#x043E;&#x0434;&#x0431;&#x043E;&#x0440; &#183; &#x043F;&#x0440;&#x043E;&#x0432;&#x0435;&#x0440;&#x043A;&#x0430; &#183; &#x0434;&#x043E;&#x0441;&#x0442;&#x0430;&#x0432;&#x043A;&#x0430; &#183; &#x0447;&#x0435;&#x0441;&#x0442;&#x043D;&#x044B;&#x0439; &#x0440;&#x0430;&#x0441;&#x0447;&#x0451;&#x0442;
     </text>
-    <rect x="0" y="340" width="370" height="58" rx="29" fill="#ffffff" />
-    <text x="34" y="378" fill="#050505" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800">global-auto-import-5u65.vercel.app</text>
+
+    <!-- Feature chips -->
+    <g transform="translate(0 448)">
+      <rect x="0" y="0" width="168" height="46" rx="12" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.1" />
+      <rect x="0" y="0" width="5" height="46" rx="2.5" fill="url(#goldBar)" />
+      <text x="18" y="30" fill="#FAF8F5" font-family="'Segoe UI', Arial, sans-serif" font-size="16" font-weight="600">&#x041F;&#x0440;&#x043E;&#x0432;&#x0435;&#x0440;&#x043A;&#x0430; &#x0438;&#x0441;&#x0442;&#x043E;&#x0440;&#x0438;&#x0438;</text>
+
+      <rect x="184" y="0" width="158" height="46" rx="12" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.1" />
+      <rect x="184" y="0" width="5" height="46" rx="2.5" fill="url(#goldBar)" />
+      <text x="202" y="30" fill="#FAF8F5" font-family="'Segoe UI', Arial, sans-serif" font-size="16" font-weight="600">&#x0414;&#x043E;&#x0441;&#x0442;&#x0430;&#x0432;&#x043A;&#x0430; &#x043F;&#x043E;&#x0434; &#x043A;&#x043B;&#x044E;&#x0447;</text>
+
+      <rect x="358" y="0" width="148" height="46" rx="12" fill="url(#goldBar)" />
+      <text x="376" y="30" fill="#0f0f0f" font-family="'Segoe UI', Arial, sans-serif" font-size="16" font-weight="800">&#x041F;&#x043E;&#x0441;&#x0447;&#x0438;&#x0442;&#x0430;&#x0442;&#x044C; &#x0430;&#x0432;&#x0442;&#x043E;</text>
+    </g>
   </g>
+
+  <!-- Right edge accent -->
+  <rect x="668" y="5" width="1" height="625" fill="#ffffff" fill-opacity="0.08" />
 </svg>

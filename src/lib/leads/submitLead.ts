@@ -30,11 +30,16 @@ const getSubmitUrl = () => {
   return "/api/submit-lead";
 };
 
+const usesSupabaseEdgeFunction = () => {
+  const url = import.meta.env.VITE_LEAD_SUBMIT_URL?.trim() ?? "";
+  return url.includes(".supabase.co/functions/v1/");
+};
+
 const enrichSubmission = (submission: LeadSubmission): LeadSubmission => ({
   ...submission,
-  leadsEmail: submission.leadsEmail?.trim() || getConfiguredLeadsEmail(),
+  leadsEmail: submission.leadsEmail?.trim() || getConfiguredLeadsEmail() || "",
   leadsEmailEnabled: submission.leadsEmailEnabled ?? getConfiguredLeadsEmailEnabled(),
-  leadsTelegram: submission.leadsTelegram?.trim() || getConfiguredLeadsTelegram(),
+  leadsTelegram: submission.leadsTelegram?.trim() || getConfiguredLeadsTelegram() || "",
   leadsTelegramEnabled: submission.leadsTelegramEnabled ?? getConfiguredLeadsTelegramEnabled(),
   pageUrl: submission.pageUrl ?? (typeof window !== "undefined" ? window.location.href : undefined),
 });
@@ -80,17 +85,27 @@ const invokeEdgeFunction = async (submission: LeadSubmission): Promise<SubmitLea
     body: enrichSubmission(submission),
   });
 
-  if (error) {
-    throw new LeadSubmitError(error.message || "Edge Function submit-lead недоступна.");
+  const payload = (data ?? null) as SubmitLeadResponse | null;
+
+  if (payload && (payload.ok === true || payload.ok === false || payload.error)) {
+    return parseResponse(payload);
   }
 
-  return parseResponse(data as SubmitLeadResponse | null);
+  if (error) {
+    throw new LeadSubmitError(formatDeliveryError(error.message || "Edge Function submit-lead недоступна."));
+  }
+
+  return parseResponse(payload);
 };
 
 /** Resend + Telegram: локально /api/submit-lead (Vite), на проде — Edge Function. */
 export const submitLead = async (submission: LeadSubmission): Promise<SubmitLeadOutcome> => {
   if (submission.website?.trim()) {
     throw new LeadSubmitError("Не удалось отправить заявку.");
+  }
+
+  if (usesSupabaseEdgeFunction()) {
+    return invokeEdgeFunction(submission);
   }
 
   try {

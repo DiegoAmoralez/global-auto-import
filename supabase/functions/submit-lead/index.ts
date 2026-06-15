@@ -82,8 +82,9 @@ const resolveRecipient = async (
   return null;
 };
 
-const normalizeTelegramChatId = (value: string): string | null => {
-  let trimmed = value.trim().replace(/\s+/g, "");
+const normalizeTelegramChatId = (value: unknown): string | null => {
+  if (value === null || value === undefined) return null;
+  let trimmed = String(value).trim().replace(/\s+/g, "");
   if (!trimmed) return null;
   if (/^--\d+$/.test(trimmed)) trimmed = trimmed.slice(1);
   if (trimmed.startsWith("@") || /^-?\d+$/.test(trimmed)) return trimmed;
@@ -95,9 +96,15 @@ const normalizeTelegramChatId = (value: string): string | null => {
 
 const resolveTelegramChat = async (
   supabase: ReturnType<typeof createClient>,
-  clientLeadsTelegram?: string,
+  clientLeadsTelegram?: unknown,
 ): Promise<string | null> => {
-  if (clientLeadsTelegram) {
+  const envFallback = Deno.env.get("TELEGRAM_CHAT_ID")?.trim();
+  if (envFallback) {
+    const fromEnv = normalizeTelegramChatId(envFallback);
+    if (fromEnv) return fromEnv;
+  }
+
+  if (clientLeadsTelegram !== undefined && clientLeadsTelegram !== null && String(clientLeadsTelegram).trim()) {
     const fromClient = normalizeTelegramChatId(clientLeadsTelegram);
     if (fromClient) return fromClient;
   }
@@ -106,8 +113,8 @@ const resolveTelegramChat = async (
   const settings = (data?.content as { siteSettings?: { leadsTelegram?: string } } | undefined)?.siteSettings;
   const fromDb = settings?.leadsTelegram ? normalizeTelegramChatId(settings.leadsTelegram) : null;
   if (fromDb) return fromDb;
-  const envFallback = Deno.env.get("TELEGRAM_CHAT_ID")?.trim();
-  return envFallback ? normalizeTelegramChatId(envFallback) : null;
+
+  return null;
 };
 
 const escapeHtml = (value: string) =>
@@ -220,7 +227,11 @@ const sendViaTelegram = async (chatId: string, text: string) => {
 
   const payload = (await response.json()) as { ok?: boolean; description?: string };
   if (!response.ok || !payload.ok) {
-    throw new Error(payload.description ?? "Telegram API вернул ошибку.");
+    const description = payload.description ?? "Telegram API вернул ошибку.";
+    if (/bot was kicked|kicked from the channel/i.test(description)) {
+      throw new Error("Telegram: бота удалили из канала. Добавьте его снова администратором.");
+    }
+    throw new Error(description);
   }
 };
 
@@ -267,22 +278,32 @@ Deno.serve(async (req) => {
       return json(
         {
           error: emailEnabled && telegramEnabled
-            ? "Укажите Email или Telegram-канал в CMS."
+            ? "Укажите Email или Telegram-канал в CMS (или задайте LEADS_EMAIL / TELEGRAM_CHAT_ID в Secrets)."
             : emailEnabled
-              ? "Укажите Email администратора в CMS."
-              : "Укажите Telegram-канал в CMS.",
+              ? "Укажите Email администратора в CMS (или LEADS_EMAIL в Secrets)."
+              : "Укажите Telegram-канал в CMS (или TELEGRAM_CHAT_ID в Secrets).",
         },
         503,
       );
     }
 
-    await supabase.from("cms_leads").insert({
-      source,
-      contact,
-      context,
-      page_url: body.pageUrl ?? null,
-      recipient_email: recipient ?? "telegram-only",
-    });
+    let stored = false;
+    try {
+      const { error: insertError } = await supabase.from("cms_leads").insert({
+        source,
+        contact,
+        context,
+        page_url: body.pageUrl ?? null,
+        recipient_email: recipient ?? "telegram-only",
+      });
+      if (insertError) {
+        console.error("cms_leads insert:", insertError.message);
+      } else {
+        stored = true;
+      }
+    } catch (insertError) {
+      console.error("cms_leads insert:", insertError);
+    }
 
     const brandName = Deno.env.get("BRAND_NAME")?.trim() || "PKMOTORS";
     const email = buildEmail(source, contact, context, body.pageUrl, brandName);
@@ -312,10 +333,20 @@ Deno.serve(async (req) => {
     }
 
     if (emailSent || telegramSent) {
-      return json({ ok: true, stored: true, emailSent, telegramSent });
+      return json({ ok: true, stored, emailSent, telegramSent });
     }
 
-    return json({ ok: false, error: errors[0] ?? "Не удалось отправить заявку.", emailSent: false, telegramSent: false }, 503);
+    const primaryError = errors[0] ?? "Не удалось отправить заявку.";
+    return json(
+      {
+        ok: false,
+        error: primaryError,
+        stored,
+        emailSent: false,
+        telegramSent: false,
+      },
+      503,
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Ошибка отправки заявки.";
     return json({ ok: false, error: message, emailSent: false, telegramSent: false }, 500);

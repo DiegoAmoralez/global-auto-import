@@ -20,6 +20,14 @@ export const formatDeliveryError = (raw: string): string => {
     return "Telegram: у бота нет прав писать в канал. Сделайте его администратором.";
   }
 
+  if (message.includes("bot was kicked") || message.includes("kicked from")) {
+    return "Telegram: бота удалили из канала. Добавьте его снова администратором с правом публиковать сообщения.";
+  }
+
+  if (message.includes("Forbidden:")) {
+    return `Telegram: ${message.replace(/^Forbidden:\s*/i, "")}`;
+  }
+
   try {
     const parsed = JSON.parse(message) as { message?: string };
     if (parsed.message) return formatDeliveryError(parsed.message);

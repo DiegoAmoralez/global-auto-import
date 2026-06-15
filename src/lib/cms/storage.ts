@@ -1,3 +1,4 @@
+import { resolveCalculatorCountrySettings, resolveGlobalCalculatorSettings } from "@/lib/calculator/countrySettings";
 import { createSeedContent } from "./seed";
 import { type CarListing, type CmsContent, type CmsRole, type CmsSession, type CmsUser, type CreateCmsUserInput } from "./types";
 import { normalizeLegalLinkHref } from "@/lib/legal/routes";
@@ -152,18 +153,7 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
       inventory: { ...seed.sectionHeadings.inventory, ...content.sectionHeadings?.inventory },
     },
     contacts: { ...seed.contacts, ...content.contacts },
-    calculator: {
-      ...seed.calculator,
-      ...content.calculator,
-      destinations:
-        content.calculator?.destinations && content.calculator.destinations.length > 0
-          ? content.calculator.destinations
-          : seed.calculator.destinations,
-      addons:
-        content.calculator?.addons && content.calculator.addons.length > 0
-          ? content.calculator.addons
-          : seed.calculator.addons,
-    },
+    calculator: resolveGlobalCalculatorSettings(content.calculator ?? seed.calculator),
     cars: (content.cars ?? seed.cars).map(normalizeCarListing),
     inventoryCars: (content.inventoryCars ?? seed.inventoryCars).map(normalizeCarListing),
     countries: seed.countries.map((seedCountry) => {
@@ -180,6 +170,10 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
         calculatorEnabled: saved.calculatorEnabled ?? seedCountry.calculatorEnabled ?? true,
         calculatorDefaultCurrency:
           saved.calculatorDefaultCurrency ?? seedCountry.calculatorDefaultCurrency ?? "USD",
+        calculatorSettings: resolveCalculatorCountrySettings(
+          { ...seedCountry, ...saved },
+          content.calculator ?? seed.calculator,
+        ),
         primaryCta: { ...seedCountry.primaryCta, ...saved.primaryCta },
         secondaryCta: {
           ...seedCountry.secondaryCta,

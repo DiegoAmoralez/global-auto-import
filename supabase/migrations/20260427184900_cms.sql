@@ -42,7 +42,7 @@ alter table public.cms_sessions enable row level security;
 
 insert into public.cms_users (id, name, username, password_hash, role)
 values ('00000000-0000-0000-0000-000000000001', 'Главный администратор', 'admin', encode(convert_to('pkmotors:admin123', 'UTF8'), 'base64'), 'admin')
-on conflict (username) do nothing;
+on conflict (id) do nothing;
 
 create or replace function public.cms_seed_content(p_content jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare existing_content jsonb;

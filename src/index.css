@@ -101,11 +101,9 @@
 }
 
 @layer base {
-  /* Стабильная ширина под скроллбар на desktop; на узких экранах убираем — меньше дерганья с адресной строкей на мобиле */
-  @media (min-width: 768px) {
-    html {
-      scrollbar-gutter: stable;
-    }
+  html {
+    scrollbar-gutter: stable;
+    overflow-y: scroll;
   }
 
   * {
@@ -117,6 +115,14 @@
     font-family: 'Manrope', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
+  }
+
+  /* Radix Select/Dialog блокирует скролл и добавляет margin-right — при scrollbar-gutter это даёт сдвиг */
+  body[data-scroll-locked] {
+    overflow: hidden !important;
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+    padding-left: 0 !important;
   }
 
   h1, h2, h3, h4 {

@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -14,49 +12,145 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, Sparkles } from "lucide-react";
+import { CheckCircle2, ChevronDown, Sparkles } from "lucide-react";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { LeadContactFormFields } from "@/components/site/LeadContactFormFields";
 import { useCms } from "@/lib/cms/useCms";
 import { useToast } from "@/hooks/use-toast";
 import { LeadSubmitError, submitLead } from "@/lib/leads/submitLead";
-import { detectCalculatorDestinationId } from "@/lib/calculator/detectDestination";
+import { findImportCountryByLabel, resolveCalculatorSettings, computeTransferCommissionUsd } from "@/lib/calculator/countrySettings";
+import {
+  calculateCustomsDuty,
+  localPriceToEur,
+  type CalculatorEngineType,
+} from "@/lib/calculator/customsDuty";
+import { calculateUtilFee, type UtilFeeBuyerType } from "@/lib/calculator/utilFee";
 import { findCalculatorSourceByLabel, getCalculatorSourceCountries } from "@/lib/calculator/sourceCountries";
 import { detectPhoneCountryId, formatFullPhone, isValidLocalPhone } from "@/lib/phoneCountries";
 import { scrollToAnchorCentered } from "@/lib/scrollAnchor";
-
-const RATES: Record<string, number> = { USD: 1, EUR: 1.08, KRW: 0.00073, CNY: 0.14 };
+import { formatUsdRate, type CalculatorCurrencyCode } from "@/lib/currency/exchangeRates";
+import { useExchangeRates } from "@/lib/currency/useExchangeRates";
+import { formatMoneyInput, isPositiveMoneyInput, parseMoneyInput } from "@/lib/formatMoneyInput";
 
 export const CalculatorSection = ({ className }: { className?: string }) => {
   const { content } = useCms();
-  const calc = content.calculator;
+  const { data: exchangeRates } = useExchangeRates();
+  const [country, setCountry] = useState("");
+  const [price, setPrice] = useState("");
+  const [year, setYear] = useState("");
+  const [engineVol, setEngineVol] = useState("");
+  const [engineType, setEngineType] = useState("");
+  const [body, setBody] = useState("");
+  const [customs, setCustoms] = useState("");
+  const [buyerType, setBuyerType] = useState<UtilFeeBuyerType | "">("individual");
+  const [preferentialCustoms, setPreferentialCustoms] = useState(false);
+  const [addons, setAddons] = useState<string[]>([]);
 
   const sourceCountries = useMemo(
     () => getCalculatorSourceCountries(content.countries),
     [content.countries],
   );
 
-  const sortedDestinations = useMemo(
-    () => [...calc.destinations].sort((a, b) => a.sortOrder - b.sortOrder),
-    [calc.destinations],
+  const selectedImportCountry = useMemo(
+    () => findImportCountryByLabel(content.countries, country),
+    [content.countries, country],
   );
 
-  const activeAddons = useMemo(
-    () => [...calc.addons].filter((item) => item.enabled).sort((a, b) => a.sortOrder - b.sortOrder),
-    [calc.addons],
-  );
+  const currency = useMemo(() => {
+    const source = findCalculatorSourceByLabel(content.countries, country);
+    return source?.defaultCurrency ?? "";
+  }, [content.countries, country]);
 
-  const [destinationId, setDestinationId] = useState("");
-  const [country, setCountry] = useState("");
-  const [price, setPrice] = useState("");
-  const [currency, setCurrency] = useState("USD");
-  const [year, setYear] = useState("");
-  const [engineVol, setEngineVol] = useState("");
-  const [engineType, setEngineType] = useState("");
-  const [body, setBody] = useState("");
-  const [customs, setCustoms] = useState("");
-  const [preferentialCustoms, setPreferentialCustoms] = useState(false);
-  const [addons, setAddons] = useState<string[]>([]);
+  const calc = useMemo(() => {
+    const fallbackCountry = content.countries.find((item) => item.id === sourceCountries[0]?.id);
+    const activeCountry = selectedImportCountry ?? fallbackCountry;
+    return resolveCalculatorSettings(activeCountry, content.calculator);
+  }, [content.calculator, content.countries, selectedImportCountry, sourceCountries]);
+
+  const usdRates = exchangeRates.usdRates;
+  const eurUsdRate = exchangeRates.eurUsdRate;
+  const bynUsdRate = exchangeRates.bynUsdRate;
+
+  const customsDuty = useMemo(() => {
+    if (customs !== "Да") {
+      return {
+        dutyUsd: 0,
+        dutyEur: 0,
+        warnings: [] as string[],
+        incomplete: false,
+      };
+    }
+
+    const parsedPrice = parseMoneyInput(price);
+    const parsedYear = Number.parseInt(year, 10);
+    const parsedEngineVol = Number.parseFloat(engineVol.replace(",", "."));
+
+    return calculateCustomsDuty({
+      engineType: (engineType || "") as CalculatorEngineType | "",
+      manufactureYear: Number.isFinite(parsedYear) && parsedYear > 1980 ? parsedYear : null,
+      engineVolumeLiters: Number.isFinite(parsedEngineVol) && parsedEngineVol > 0 ? parsedEngineVol : null,
+      customsValueEur: localPriceToEur(
+        Number.isFinite(parsedPrice) ? parsedPrice : 0,
+        currency,
+        usdRates,
+        eurUsdRate,
+      ),
+      config: {
+        eurUsdRate,
+        electricVehicle: {
+          percentRate: calc.electricPercentRate,
+          minRatePerCm3: calc.electricMinRatePerCm3,
+          warning: calc.electricWarning,
+        },
+        hybridWarning: calc.hybridWarning,
+      },
+    });
+  }, [
+    calc.electricMinRatePerCm3,
+    calc.electricPercentRate,
+    calc.electricWarning,
+    eurUsdRate,
+    calc.hybridWarning,
+    currency,
+    customs,
+    engineType,
+    engineVol,
+    price,
+    usdRates,
+    year,
+  ]);
+
+  const customsWarnings = customsDuty.warnings;
+
+  const utilFee = useMemo(() => {
+    const parsedYear = Number.parseInt(year, 10);
+    return calculateUtilFee({
+      buyerType: buyerType || "",
+      manufactureYear: Number.isFinite(parsedYear) && parsedYear > 1980 ? parsedYear : null,
+      config: {
+        individualUpTo3YearsByn: calc.utilFeeIndividualUpTo3YearsByn,
+        individualOver3YearsByn: calc.utilFeeIndividualOver3YearsByn,
+        legalEntityMessage: calc.utilFeeLegalEntityMessage,
+        documentsWarning: calc.utilFeeDocumentsWarning,
+        bynUsdRate,
+      },
+    });
+  }, [
+    buyerType,
+    bynUsdRate,
+    calc.utilFeeDocumentsWarning,
+    calc.utilFeeIndividualOver3YearsByn,
+    calc.utilFeeIndividualOver3YearsByn,
+    calc.utilFeeLegalEntityMessage,
+    year,
+  ]);
+
+  const utilFeeWarnings = utilFee.warnings;
+
+  const activeAddons = useMemo(() => {
+    if (!country) return [];
+    return [...calc.addons].filter((item) => item.enabled).sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [calc.addons, country]);
 
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [leadStep, setLeadStep] = useState<"form" | "success">("form");
@@ -69,15 +163,14 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!sortedDestinations.length) return;
-    setDestinationId((prev) =>
-      prev && sortedDestinations.some((d) => d.id === prev) ? prev : detectCalculatorDestinationId(sortedDestinations),
-    );
-  }, [sortedDestinations]);
-
-  useEffect(() => {
-    if (!country) return;
-    if (!sourceCountries.some((item) => item.label === country)) setCountry("");
+    if (!country) {
+      setAddons([]);
+      return;
+    }
+    if (!sourceCountries.some((item) => item.label === country)) {
+      setCountry("");
+      setAddons([]);
+    }
   }, [sourceCountries, country]);
 
   useEffect(() => {
@@ -86,44 +179,42 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
 
   const handleCountryChange = (nextCountry: string) => {
     setCountry(nextCountry);
-    const source = findCalculatorSourceByLabel(content.countries, nextCountry);
-    if (source) setCurrency(source.defaultCurrency);
+    setAddons([]);
   };
 
-  const selectedDest = sortedDestinations.find((d) => d.id === destinationId);
+  const handlePriceChange = (value: string) => {
+    setPrice(formatMoneyInput(value));
+  };
 
-  useEffect(() => {
-    if (!selectedDest?.preferentialCustoms) setPreferentialCustoms(false);
-  }, [selectedDest?.preferentialCustoms, destinationId]);
+  const pricePlaceholder = country ? "Укажите стоимость" : "Сначала выберите страну";
+  const priceFieldLabel = currency ? `Стоимость авто за границей, ${currency}` : "Стоимость авто за границей";
 
   const selectedAddons = useMemo(
     () => activeAddons.filter((item) => addons.includes(item.id)),
     [activeAddons, addons],
   );
 
-  const hasPriceInput = price.trim().length > 0 && Number.isFinite(Number.parseFloat(price)) && Number.parseFloat(price) > 0;
+  const hasPriceInput = isPositiveMoneyInput(price);
   const formatUsd = (value: number) => (hasPriceInput ? `$${value.toLocaleString()}` : "—");
 
   const result = useMemo(() => {
-    const usd = (parseFloat(price) || 0) * (RATES[currency] || 1);
-    const commission = Math.round(usd * 0.07 + 400);
-    const delivery = selectedDest?.deliveryUsd ?? 0;
-    const customsBase =
-      customs === "Да" ? Math.round(usd * (calc.customsRatePercent / 100) + calc.customsFixedUsd) : 0;
-    const preferentialApplied =
-      customs === "Да" && Boolean(selectedDest?.preferentialCustoms && preferentialCustoms);
+    const usd = (parseMoneyInput(price) || 0) * (usdRates[currency as keyof typeof usdRates] || 1);
+    const commission = computeTransferCommissionUsd(usd, calc.transferPercent, calc.transferFixedUsd);
+    const delivery = calc.deliveryUsd;
+    const preferentialApplied = customs === "Да" && buyerType === "individual" && preferentialCustoms;
     const mult = Math.min(Math.max(calc.preferentialCustomsMultiplier, 0), 1);
+    const customsBase = customs === "Да" ? customsDuty.dutyUsd : 0;
     const customsFee = preferentialApplied ? Math.round(customsBase * mult) : customsBase;
-    const certBase = 350;
+    const utilFeeUsd = utilFee.feeUsd;
     const addonsTotal = selectedAddons.reduce((sum, item) => sum + item.priceUsd, 0);
-    const total = Math.round(usd + commission + delivery + customsFee + certBase + addonsTotal);
+    const total = Math.round(usd + commission + delivery + customsFee + utilFeeUsd + addonsTotal);
     return {
       usd: Math.round(usd),
       commission,
       delivery,
       customsFee,
       preferentialApplied,
-      certBase,
+      utilFeeUsd,
       addonsTotal,
       total,
     };
@@ -131,13 +222,17 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
     price,
     currency,
     customs,
+    buyerType,
     preferentialCustoms,
     addons,
     selectedAddons,
-    selectedDest,
-    calc.customsRatePercent,
-    calc.customsFixedUsd,
+    calc.deliveryUsd,
+    calc.transferFixedUsd,
+    calc.transferPercent,
     calc.preferentialCustomsMultiplier,
+    customsDuty.dutyUsd,
+    utilFee.feeUsd,
+    usdRates,
   ]);
 
   const toggleAddon = (id: string) =>
@@ -172,19 +267,21 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
     try {
       const leadContext: Record<string, string | number> = {
         "Страна покупки": country || "—",
-        "Страна доставки": selectedDest?.label ?? "—",
         "Стоимость авто за границей": price.trim() ? `${price} ${currency}` : "—",
-        "Год выпуска": year.trim() || "—",
+        "Год выпуска автомобиля": year.trim() || "—",
         "Объём двигателя, л": engineType === "Электро" ? "—" : engineVol.trim() || "—",
         "Тип двигателя": engineType || "—",
         "Тип кузова": body || "—",
-        Растаможка: customs || "—",
+        "Оформление": buyerType === "individual" ? "Физлицо (личное пользование)" : buyerType === "legal" ? "Юрлицо или ИП" : "—",
+        "Таможня автомобиля": customs || "—",
         "Льготная растаможка": result.preferentialApplied ? "Да" : "Нет",
         "Цена авто (USD)": hasPriceInput ? result.usd : "—",
-        "Комиссия (USD)": hasPriceInput ? result.commission : "—",
+        "Комиссия за перевод (USD)": hasPriceInput ? result.commission : "—",
         "Доставка (USD)": hasPriceInput ? result.delivery : "—",
+        "Таможня (EUR)": customs === "Да" && hasPriceInput ? customsDuty.dutyEur : "—",
         "Таможня (USD)": hasPriceInput ? result.customsFee : "—",
-        "Сертификация (USD)": hasPriceInput ? result.certBase : "—",
+        "Утилизационный сбор (BYN)": utilFee.onRequest ? "По запросу" : utilFee.feeByn > 0 ? utilFee.feeByn : "—",
+        "Утилизационный сбор (USD)": utilFee.onRequest ? "По запросу" : hasPriceInput && utilFee.feeUsd > 0 ? result.utilFeeUsd : "—",
         "Итого под ключ (USD)": hasPriceInput ? result.total : "—",
       };
 
@@ -223,6 +320,55 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
     ? "Таможенные платежи (льготный режим)"
     : "Таможенные платежи";
 
+  const utilFeeRowValue = utilFee.onRequest
+    ? "По запросу"
+    : utilFee.incomplete || !hasPriceInput
+      ? "—"
+      : formatUsd(result.utilFeeUsd);
+
+  const hasValidYear =
+    year.trim().length > 0 &&
+    Number.isFinite(Number.parseInt(year, 10)) &&
+    Number.parseInt(year, 10) > 1980;
+
+  const exchangeRateSummary = useMemo(() => {
+    if (!currency || currency === "USD") return "";
+    const rate = usdRates[currency as CalculatorCurrencyCode];
+    if (!rate) return "";
+    return `1 ${currency} = ${formatUsdRate(rate)} USD`;
+  }, [currency, usdRates]);
+
+  const breakdownRows = useMemo(() => {
+    const baseRows = [
+      { key: "car-price", label: "Цена авто", value: formatUsd(result.usd) },
+      { key: "commission", label: "Комиссия за перевод", value: formatUsd(result.commission) },
+      { key: "delivery", label: "Доставка в РБ", value: formatUsd(result.delivery) },
+      ...(customs === "Да"
+        ? [{ key: "customs", label: customsRowLabel, value: formatUsd(result.customsFee) }]
+        : []),
+      { key: "util-fee", label: "Утилизационный сбор", value: utilFeeRowValue },
+    ];
+
+    const addonRows = selectedAddons.map((item) => ({
+      key: item.id,
+      label: item.label,
+      value: formatUsd(item.priceUsd),
+    }));
+
+    return [...baseRows, ...addonRows];
+  }, [
+    customs,
+    selectedAddons,
+    customsRowLabel,
+    hasPriceInput,
+    result.commission,
+    result.customsFee,
+    result.delivery,
+    result.usd,
+    result.utilFeeUsd,
+    utilFeeRowValue,
+  ]);
+
   return (
     <>
     <section id="calculator" className={cn("relative overflow-hidden bg-background py-12 lg:py-16", className)}>
@@ -237,115 +383,94 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
           </p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-5">
-          <div className="rounded-3xl border border-border bg-card p-6 shadow-card lg:col-span-3 lg:p-8">
-            <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid min-w-0 items-start gap-6 lg:grid-cols-5">
+          <div className="min-w-0 rounded-3xl border border-border bg-card p-6 shadow-card lg:col-span-3 lg:p-8">
+            <div className="grid min-w-0 gap-5 sm:grid-cols-2">
               <Field label="Страна покупки">
-                <Select value={country || undefined} onValueChange={handleCountryChange} disabled={!sourceCountries.length}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите страну" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sourceCountries.map((item) => (
-                      <SelectItem key={item.id} value={item.label}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <NativeFieldSelect
+                  value={country}
+                  onValueChange={handleCountryChange}
+                  placeholder="Выберите страну"
+                  disabled={!sourceCountries.length}
+                >
+                  {sourceCountries.map((item) => (
+                    <option key={item.id} value={item.label}>
+                      {item.label}
+                    </option>
+                  ))}
+                </NativeFieldSelect>
               </Field>
-              <Field label="Страна доставки (куда везём)">
-                <Select value={destinationId} onValueChange={setDestinationId} disabled={!sortedDestinations.length}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите страну" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sortedDestinations.map((d) => (
-                      <SelectItem key={d.id} value={d.id}>
-                        {d.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <Field label={priceFieldLabel}>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={price}
+                  onChange={(e) => handlePriceChange(e.target.value)}
+                  placeholder={pricePlaceholder}
+                  disabled={!country}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
               </Field>
-              <Field label="Стоимость авто за границей">
-                <Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Например, 25000" />
-              </Field>
-              <Field label="Валюта">
-                <Select value={currency} onValueChange={setCurrency}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.keys(RATES).map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Год выпуска">
+              <Field label="Год выпуска автомобиля">
                 <Input type="number" value={year} onChange={(e) => setYear(e.target.value)} placeholder="2022" />
               </Field>
               <Field label="Тип двигателя">
-                <Select value={engineType || undefined} onValueChange={setEngineType}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите тип" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {["Бензин", "Дизель", "Гибрид", "Электро"].map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <NativeFieldSelect value={engineType} onValueChange={setEngineType} placeholder="Выберите тип">
+                  {["Бензин", "Дизель", "Гибрид", "Электро"].map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </NativeFieldSelect>
               </Field>
               <Field label="Объем двигателя, л">
                 <Input
                   value={engineVol}
                   onChange={(e) => setEngineVol(e.target.value)}
                   disabled={engineType === "Электро"}
-                  placeholder={engineType === "Электро" ? "Не применимо" : "2.0"}
+                  placeholder={engineType === "Электро" ? "Не применимо" : "Укажите объем двигателя"}
                   className={engineType === "Электро" ? "opacity-60" : undefined}
                 />
               </Field>
               <Field label="Тип кузова">
-                <Select value={body || undefined} onValueChange={setBody}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите кузов" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {["Седан", "Кроссовер", "Внедорожник", "Хэтчбек", "Минивэн"].map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <NativeFieldSelect value={body} onValueChange={setBody} placeholder="Выберите кузов">
+                  {["Седан", "Кроссовер", "Внедорожник", "Хэтчбек", "Минивэн"].map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </NativeFieldSelect>
               </Field>
-              <Field label="Растаможка">
-                <Select
-                  value={customs || undefined}
+              <Field label="Оформление">
+                <NativeFieldSelect
+                  value={buyerType}
+                  onValueChange={(v) => {
+                    setBuyerType(v as UtilFeeBuyerType);
+                    if (v === "legal") setPreferentialCustoms(false);
+                  }}
+                >
+                  <option value="individual">Физлицо (личное пользование)</option>
+                  <option value="legal">Юрлицо или ИП</option>
+                </NativeFieldSelect>
+              </Field>
+              <Field label="Таможня автомобиля">
+                <NativeFieldSelect
+                  value={customs}
                   onValueChange={(v) => {
                     setCustoms(v);
                     if (v === "Нет") setPreferentialCustoms(false);
                   }}
+                  placeholder="Выберите вариант"
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите вариант" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {["Да", "Нет"].map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  {["Да", "Нет"].map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </NativeFieldSelect>
               </Field>
-              {customs === "Да" && selectedDest?.preferentialCustoms && (
+              {customs === "Да" && buyerType === "individual" && (
                 <div className="flex items-start gap-3 rounded-2xl border border-border bg-secondary/30 p-4 sm:col-span-2">
                   <Checkbox
                     id="preferential-customs"
@@ -358,64 +483,94 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                   </label>
                 </div>
               )}
-            </div>
-
-            <div className="mt-7">
-              <Label className="mb-3 block text-sm font-semibold">Дополнительные услуги</Label>
-              {activeAddons.length ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {activeAddons.map((item) => (
-                    <label
-                      key={item.id}
-                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-accent/50"
-                    >
-                      <Checkbox checked={addons.includes(item.id)} onCheckedChange={() => toggleAddon(item.id)} />
-                      <span className="flex-1 text-sm">{item.label}</span>
-                      <span className="text-xs text-muted-foreground">+${item.priceUsd.toLocaleString()}</span>
-                    </label>
+              {customsWarnings.length > 0 && (
+                <div className="space-y-2 sm:col-span-2">
+                  {customsWarnings.map((warning) => (
+                    <p key={warning} className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-900">
+                      {warning}
+                    </p>
                   ))}
                 </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">Дополнительные услуги не настроены в CMS.</p>
+              )}
+              {customs === "Да" && customsDuty.incomplete && (
+                <p className="text-xs leading-relaxed text-muted-foreground sm:col-span-2">
+                  Для расчёта таможни укажите год выпуска, тип двигателя и объём (для ДВС и гибридов).
+                </p>
+              )}
+              {utilFeeWarnings.length > 0 && (
+                <div className="space-y-2 sm:col-span-2">
+                  {utilFeeWarnings.map((warning) => (
+                    <p
+                      key={warning}
+                      className="rounded-2xl border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-xs leading-relaxed text-sky-950"
+                    >
+                      {warning}
+                    </p>
+                  ))}
+                </div>
               )}
             </div>
+
+            {country ? (
+              <div className="mt-7">
+                <Label className="mb-3 block text-sm font-semibold">Дополнительные услуги</Label>
+                {activeAddons.length ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {activeAddons.map((item) => (
+                      <label
+                        key={item.id}
+                        className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-accent/50"
+                      >
+                        <Checkbox checked={addons.includes(item.id)} onCheckedChange={() => toggleAddon(item.id)} />
+                        <span className="flex-1 text-sm">{item.label}</span>
+                        <span className="text-xs text-muted-foreground">+${item.priceUsd.toLocaleString()}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Дополнительные услуги не настроены в CMS.</p>
+                )}
+              </div>
+            ) : null}
           </div>
 
-          <motion.div
-            key={`${hasPriceInput}-${result.total}-${selectedAddons.map((item) => item.id).join(",")}`}
-            initial={{ opacity: 0.6, scale: 0.99 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3 }}
-            className="relative overflow-hidden rounded-3xl bg-surface-dark p-8 text-on-dark shadow-elevated lg:col-span-2"
-          >
+          <div className="relative isolate min-w-0 overflow-hidden rounded-3xl bg-surface-dark p-8 text-on-dark shadow-elevated lg:col-span-2 lg:self-start">
             <div className="absolute -top-20 -right-20 h-64 w-64 bg-radial-gold" />
             <div className="relative">
               <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-accent">
                 <Sparkles className="h-4 w-4" /> Предварительный расчет
               </div>
-              <Row label="Цена авто" value={formatUsd(result.usd)} />
-              <Row label="Комиссия компании" value={formatUsd(result.commission)} />
-              <Row label="Доставка" value={formatUsd(result.delivery)} />
-              <Row label={customsRowLabel} value={formatUsd(result.customsFee)} />
-              <Row label="Сертификация" value={formatUsd(result.certBase)} />
-              {selectedAddons.map((item) => (
-                <Row key={item.id} label={item.label} value={formatUsd(item.priceUsd)} />
-              ))}
+              <div className="grid auto-rows-[3rem] grid-cols-[minmax(0,1fr)_9.5rem] gap-x-4 [contain:layout]">
+                {breakdownRows.map((row) => (
+                  <Row key={row.key} label={row.label} value={row.value} />
+                ))}
+              </div>
 
               <div className="mt-5 border-t border-white/10 pt-5">
                 <div className="text-sm text-on-dark/60">Итоговая стоимость</div>
-                <div className="mt-1 text-4xl font-bold text-accent lg:text-5xl">{formatUsd(result.total)}</div>
+                <div className="mt-1 flex h-16 items-center text-4xl font-bold tabular-nums text-accent lg:text-5xl">
+                  {formatUsd(result.total)}
+                </div>
               </div>
 
-              {!hasPriceInput ? (
-                <p className="mt-4 text-xs leading-relaxed text-on-dark/50">
-                  Укажите стоимость авто за границей — покажем ориентир по сумме «под ключ».
-                </p>
-              ) : null}
+              <p
+                className={cn(
+                  "mt-4 min-h-[2.5rem] text-xs leading-relaxed text-on-dark/50 transition-opacity duration-200",
+                  hasPriceInput && "opacity-0",
+                )}
+              >
+                Укажите стоимость авто за границей — покажем ориентир по сумме «под ключ».
+              </p>
 
               <p className="mt-5 text-xs leading-relaxed text-on-dark/50">
                 Расчет является предварительным. Точная стоимость зависит от конкретного автомобиля, курса валют,
                 логистики и требований по оформлению.
+                {exchangeRateSummary ? (
+                  <>
+                    {" "}
+                    Курс валют: {exchangeRateSummary}.
+                  </>
+                ) : null}
               </p>
 
               <div className="mt-6 flex flex-col gap-3">
@@ -442,7 +597,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
                 </Button>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
@@ -523,16 +678,51 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
   );
 };
 
-const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
+const selectTriggerClass =
+  "h-11 w-full min-w-0 shrink-0 appearance-none rounded-md border border-input bg-background px-3 pr-10 text-sm outline-none transition-[border-color,box-shadow] duration-200 ease-out focus:border-accent focus:ring-2 focus:ring-ring focus:ring-offset-0";
+
+const NativeFieldSelect = ({
+  value,
+  onValueChange,
+  placeholder,
+  disabled,
+  children,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  children: ReactNode;
+}) => (
+  <div className="relative">
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onValueChange(e.target.value)}
+      className={selectTriggerClass}
+    >
+      {placeholder ? (
+        <option value="" disabled hidden={Boolean(value)}>
+          {placeholder}
+        </option>
+      ) : null}
+      {children}
+    </select>
+    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" aria-hidden />
+  </div>
+);
+
+const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
   <div className="space-y-2">
     <Label className="text-sm font-medium">{label}</Label>
     {children}
+    {hint ? <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
   </div>
 );
 
 const Row = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex items-center justify-between py-2 text-sm">
-    <span className="text-on-dark/70">{label}</span>
-    <span className="font-semibold">{value}</span>
-  </div>
+  <>
+    <span className="line-clamp-2 flex items-center py-1 text-sm leading-snug text-on-dark/70">{label}</span>
+    <span className="flex items-center justify-end py-1 text-sm font-semibold tabular-nums text-on-dark">{value}</span>
+  </>
 );

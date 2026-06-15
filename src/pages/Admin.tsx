@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, useEffect, type ChangeEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,11 @@ import { cn } from "@/lib/utils";
 import { uploadCmsImages, getCmsUploadSessionHint } from "@/lib/cms/uploadImage";
 import { sanitizeCarListingImages } from "@/lib/cms/storage";
 import { useCms } from "@/lib/cms/useCms";
-import { type CarCondition, type CarCountry, type CarListing, type CmsRole, type CreateCmsUserInput, type DriveType, type EngineType, type RegionBenefit } from "@/lib/cms/types";
+import { createDefaultCalculatorSettings, resolveCalculatorCountrySettings } from "@/lib/calculator/countrySettings";
+import { COUNTRY_ID_TO_LABEL } from "@/lib/calculator/sourceCountries";
+import { CALCULATOR_CURRENCIES, formatUsdRate } from "@/lib/currency/exchangeRates";
+import { useExchangeRates } from "@/lib/currency/useExchangeRates";
+import { type CalculatorCountrySettings, type CalculatorSettings, type CarCondition, type CarCountry, type CarListing, type CmsRole, type CreateCmsUserInput, type DriveType, type EngineType, type ImportCountry, type RegionBenefit } from "@/lib/cms/types";
 import { getCarPreviewImage } from "@/lib/cms/carListingUi";
 
 const countries: CarCountry[] = ["Корея", "Китай", "США", "Европа", "ОАЭ"];
@@ -33,6 +37,48 @@ const parseRegionBenefits = (raw: string): RegionBenefit[] =>
       if (pipe === -1) return { title: line, text: "" };
       return { title: line.slice(0, pipe).trim(), text: line.slice(pipe + 1).trim() };
     });
+
+const normalizeCalculatorAddonId = (raw: string) =>
+  raw
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9_-]/g, "")
+    .slice(0, 48);
+
+const CalculatorAddonIdField = ({
+  addonId,
+  disabled,
+  onCommit,
+}: {
+  addonId: string;
+  disabled: boolean;
+  onCommit: (currentId: string, rawValue: string) => void;
+}) => {
+  const [draft, setDraft] = useState(addonId);
+
+  useEffect(() => {
+    setDraft(addonId);
+  }, [addonId]);
+
+  return (
+    <>
+      <input
+        disabled={disabled}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => onCommit(addonId, draft)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        className={`${inputClass} font-mono text-xs`}
+        aria-label="Id услуги"
+        spellCheck={false}
+      />
+      <p className="mt-1 text-xs text-muted-foreground">Латиница, цифры, дефис. Уникальный ключ в калькуляторе.</p>
+    </>
+  );
+};
 
 const ContentEditorGroup = ({ title, description, children }: { title: string; description?: string; children: ReactNode }) => (
   <section className="rounded-3xl border border-border bg-card/40 p-5 shadow-sm">
@@ -902,6 +948,42 @@ const ContentEditor = ({
   content: ReturnType<typeof useCms>["content"];
   onUpdate: ReturnType<typeof useCms>["updateContent"];
 }) => {
+  const { toast } = useToast();
+  const { data: exchangeRates } = useExchangeRates();
+  const [calculatorCountryId, setCalculatorCountryId] = useState<ImportCountry["id"]>("korea");
+
+  const calculatorCountry =
+    content.countries.find((item) => item.id === calculatorCountryId) ?? content.countries[0];
+
+  const calcCountrySettings = resolveCalculatorCountrySettings(calculatorCountry, content.calculator);
+
+  const patchCalculatorCountry = (
+    countryId: ImportCountry["id"],
+    patch: (settings: CalculatorCountrySettings) => CalculatorCountrySettings,
+  ) => {
+    onUpdate((current) => ({
+      ...current,
+      countries: current.countries.map((item) => {
+        if (item.id !== countryId) return item;
+        const base = resolveCalculatorCountrySettings(item, current.calculator);
+        return { ...item, calculatorSettings: patch(base) };
+      }),
+    }));
+  };
+
+  const updateGlobalCalculator = <K extends keyof CalculatorSettings>(field: K, value: CalculatorSettings[K]) => {
+    onUpdate((current) => ({
+      ...current,
+      calculator: {
+        ...createDefaultCalculatorSettings(),
+        ...current.calculator,
+        [field]: value,
+      },
+    }));
+  };
+
+  const globalCalc = content.calculator ?? createDefaultCalculatorSettings();
+
   const updateSiteSettings = <K extends keyof typeof content.siteSettings>(
     field: K,
     value: (typeof content.siteSettings)[K],
@@ -920,11 +1002,23 @@ const ContentEditor = ({
     onUpdate((current) => ({ ...current, contacts: { ...current.contacts, [field]: value } }));
   };
 
-  const updateCalculator = <K extends keyof typeof content.calculator>(
-    field: K,
-    value: (typeof content.calculator)[K],
-  ) => {
-    onUpdate((current) => ({ ...current, calculator: { ...current.calculator, [field]: value } }));
+  const handleCalculatorAddonIdChange = (addonId: string, rawValue: string) => {
+    const nextId = normalizeCalculatorAddonId(rawValue);
+    patchCalculatorCountry(calculatorCountryId, (settings) => {
+      if (!nextId) return settings;
+      if (settings.addons.some((item) => item.id !== addonId && item.id === nextId)) {
+        toast({
+          title: "Такой id уже занят",
+          description: "У каждой услуги должен быть уникальный id.",
+          variant: "destructive",
+        });
+        return settings;
+      }
+      return {
+        ...settings,
+        addons: settings.addons.map((item) => (item.id === addonId ? { ...item, id: nextId } : item)),
+      };
+    });
   };
 
   return (
@@ -1351,35 +1445,36 @@ const ContentEditor = ({
 
         <ContentEditorGroup
           title="Калькулятор"
-          description="Формула таможни, льгота и страны доставки."
+          description="Таможня и утилизсбор — глобально. Доставка, комиссия за перевод и доп. услуги — отдельно по стране покупки."
         >
-          <EditorSpoiler title="Настройки расчета">
-            <p className="text-sm text-muted-foreground">
-              Доставка считается по выбранной стране назначения. Для Беларуси отметьте у строки «Льгота таможни» — на сайте появится чекбокс (−50% к сумме таможни, множитель ниже).
+          <EditorSpoiler title="Курсы валют">
+            <p className="mb-4 text-sm text-muted-foreground">
+              Калькулятор подтягивает актуальные курсы с open.er-api.com (без API-ключа). Обновление — раз в час и при
+              возврате на вкладку.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {CALCULATOR_CURRENCIES.map((currency) => (
+                <div key={currency} className="rounded-xl border border-border/80 bg-secondary/20 px-3 py-2">
+                  <div className="text-xs text-muted-foreground">1 {currency} =</div>
+                  <div className="font-mono text-sm">
+                    {formatUsdRate(exchangeRates.usdRates[currency])} USD
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              {exchangeRates.source === "live" && exchangeRates.date
+                ? `Последнее обновление: ${exchangeRates.date}.`
+                : "Сейчас используются резервные курсы — API недоступен."}
+            </p>
+          </EditorSpoiler>
+
+          <EditorSpoiler title="Таможня (РБ, физлица)">
+            <p className="mb-4 text-sm text-muted-foreground">
+              Пошлина для легковых M1/8703 считается по ставкам Республики Беларусь — одинаково для авто из любой страны
+              покупки. Таблицы до 3 лет / 3–5 лет / более 5 лет зашиты в код калькулятора по действующим ставкам.
             </p>
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Таможня: % от цены авто (USD)">
-                <input
-                  disabled={disabled}
-                  type="number"
-                  step="0.1"
-                  min={0}
-                  value={content.calculator.customsRatePercent}
-                  onChange={(e) => updateCalculator("customsRatePercent", Number.parseFloat(e.target.value) || 0)}
-                  className={inputClass}
-                />
-              </Field>
-              <Field label="Таможня: фиксированная часть, USD">
-                <input
-                  disabled={disabled}
-                  type="number"
-                  step={50}
-                  min={0}
-                  value={content.calculator.customsFixedUsd}
-                  onChange={(e) => updateCalculator("customsFixedUsd", Number.parseInt(e.target.value, 10) || 0)}
-                  className={inputClass}
-                />
-              </Field>
               <Field label="Множитель таможни при льготе (0.5 = платите 50%)">
                 <input
                   disabled={disabled}
@@ -1387,170 +1482,219 @@ const ContentEditor = ({
                   step={0.05}
                   min={0}
                   max={1}
-                  value={content.calculator.preferentialCustomsMultiplier}
-                  onChange={(e) => updateCalculator("preferentialCustomsMultiplier", Number.parseFloat(e.target.value) || 0)}
+                  value={globalCalc.preferentialCustomsMultiplier}
+                  onChange={(e) =>
+                    updateGlobalCalculator("preferentialCustomsMultiplier", Number.parseFloat(e.target.value) || 0)
+                  }
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Курс EUR → USD (1 EUR = X USD)">
+                <div className="rounded-xl border border-border bg-secondary/30 px-3 py-2 font-mono text-sm">
+                  {formatUsdRate(exchangeRates.eurUsdRate)}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {exchangeRates.source === "live" && exchangeRates.date
+                    ? `Автоматически с open.er-api.com, обновлено ${exchangeRates.date}.`
+                    : "Резервный курс — API временно недоступен."}
+                </p>
+              </Field>
+              <Field label="Электромобиль: % от таможенной стоимости">
+                <input
+                  disabled={disabled}
+                  type="number"
+                  step={0.1}
+                  min={0}
+                  max={100}
+                  value={globalCalc.electricPercentRate * 100}
+                  onChange={(e) =>
+                    updateGlobalCalculator("electricPercentRate", (Number.parseFloat(e.target.value) || 0) / 100)
+                  }
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Электромобиль: минимум EUR/см³">
+                <input
+                  disabled={disabled}
+                  type="number"
+                  step={0.1}
+                  min={0}
+                  value={globalCalc.electricMinRatePerCm3}
+                  onChange={(e) =>
+                    updateGlobalCalculator("electricMinRatePerCm3", Number.parseFloat(e.target.value) || 0)
+                  }
                   className={inputClass}
                 />
               </Field>
               <Field label="Текст чекбокса льготной растаможки">
                 <textarea
                   disabled={disabled}
-                  value={content.calculator.preferentialCustomsLabel}
-                  onChange={(e) => updateCalculator("preferentialCustomsLabel", e.target.value)}
+                  value={globalCalc.preferentialCustomsLabel}
+                  onChange={(e) => updateGlobalCalculator("preferentialCustomsLabel", e.target.value)}
+                  className={textareaClass}
+                />
+              </Field>
+              <Field label="Предупреждение для электромобилей">
+                <textarea
+                  disabled={disabled}
+                  value={globalCalc.electricWarning}
+                  onChange={(e) => updateGlobalCalculator("electricWarning", e.target.value)}
+                  className={textareaClass}
+                />
+              </Field>
+              <Field label="Подсказка для гибридов">
+                <textarea
+                  disabled={disabled}
+                  value={globalCalc.hybridWarning}
+                  onChange={(e) => updateGlobalCalculator("hybridWarning", e.target.value)}
                   className={textareaClass}
                 />
               </Field>
             </div>
           </EditorSpoiler>
 
-          <EditorSpoiler title="Страны доставки">
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-semibold">Страны доставки (назначение)</span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
+          <EditorSpoiler title="Утилизационный сбор (РБ)">
+            <p className="mb-4 text-sm text-muted-foreground">
+              Фиксированные ставки для физлиц (M1, личное пользование). Для юрлиц/ИП на сайте показывается режим «по запросу».
+            </p>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Физлицо: до 3 лет включительно, BYN">
+                <input
                   disabled={disabled}
-                  onClick={() =>
-                    onUpdate((current) => {
-                      const max = Math.max(0, ...current.calculator.destinations.map((d) => d.sortOrder));
-                      return {
-                        ...current,
-                        calculator: {
-                          ...current.calculator,
-                          destinations: [
-                            ...current.calculator.destinations,
-                            {
-                              id: `dest-${Date.now()}`,
-                              label: "Новая страна",
-                              deliveryUsd: 2000,
-                              sortOrder: max + 1,
-                              preferentialCustoms: false,
-                            },
-                          ],
-                        },
-                      };
-                    })
+                  type="number"
+                  step={0.01}
+                  min={0}
+                  value={globalCalc.utilFeeIndividualUpTo3YearsByn}
+                  onChange={(e) =>
+                    updateGlobalCalculator("utilFeeIndividualUpTo3YearsByn", Number.parseFloat(e.target.value) || 0)
                   }
-                >
-                  Добавить страну
-                </Button>
-              </div>
-              <div className="space-y-4">
-                {[...content.calculator.destinations]
-                  .sort((a, b) => a.sortOrder - b.sortOrder)
-                  .map((dest) => (
-                    <div key={dest.id} className="rounded-xl border border-border/80 p-4">
-                      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6 lg:items-end">
-                        <div className="space-y-1 lg:col-span-1">
-                          <div className="text-sm font-semibold">Id</div>
-                          <div className="rounded-xl border border-border bg-secondary/30 px-3 py-2 font-mono text-xs text-muted-foreground">{dest.id}</div>
-                        </div>
-                        <Field label="Название">
-                          <input
-                            disabled={disabled}
-                            value={dest.label}
-                            onChange={(e) =>
-                              onUpdate((current) => ({
-                                ...current,
-                                calculator: {
-                                  ...current.calculator,
-                                  destinations: current.calculator.destinations.map((d) =>
-                                    d.id === dest.id ? { ...d, label: e.target.value } : d,
-                                  ),
-                                },
-                              }))
-                            }
-                            className={inputClass}
-                          />
-                        </Field>
-                        <Field label="Доставка, USD">
-                          <input
-                            disabled={disabled}
-                            type="number"
-                            min={0}
-                            step={50}
-                            value={dest.deliveryUsd}
-                            onChange={(e) =>
-                              onUpdate((current) => ({
-                                ...current,
-                                calculator: {
-                                  ...current.calculator,
-                                  destinations: current.calculator.destinations.map((d) =>
-                                    d.id === dest.id ? { ...d, deliveryUsd: Number.parseInt(e.target.value, 10) || 0 } : d,
-                                  ),
-                                },
-                              }))
-                            }
-                            className={inputClass}
-                          />
-                        </Field>
-                        <Field label="Порядок">
-                          <input
-                            disabled={disabled}
-                            type="number"
-                            value={dest.sortOrder}
-                            onChange={(e) =>
-                              onUpdate((current) => ({
-                                ...current,
-                                calculator: {
-                                  ...current.calculator,
-                                  destinations: current.calculator.destinations.map((d) =>
-                                    d.id === dest.id ? { ...d, sortOrder: Number.parseInt(e.target.value, 10) || 0 } : d,
-                                  ),
-                                },
-                              }))
-                            }
-                            className={inputClass}
-                          />
-                        </Field>
-                        <label className="flex items-center gap-2 pb-2 text-sm font-semibold lg:col-span-1">
-                          <input
-                            disabled={disabled}
-                            type="checkbox"
-                            checked={dest.preferentialCustoms}
-                            onChange={(e) =>
-                              onUpdate((current) => ({
-                                ...current,
-                                calculator: {
-                                  ...current.calculator,
-                                  destinations: current.calculator.destinations.map((d) =>
-                                    d.id === dest.id ? { ...d, preferentialCustoms: e.target.checked } : d,
-                                  ),
-                                },
-                              }))
-                            }
-                          />
-                          Льгота таможни (РБ)
-                        </label>
-                        <div className="flex items-end lg:justify-end">
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            disabled={disabled || content.calculator.destinations.length <= 1}
-                            onClick={() =>
-                              onUpdate((current) => ({
-                                ...current,
-                                calculator: {
-                                  ...current.calculator,
-                                  destinations: current.calculator.destinations.filter((d) => d.id !== dest.id),
-                                },
-                              }))
-                            }
-                          >
-                            Удалить
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-              </div>
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Физлицо: более 3 лет, BYN">
+                <input
+                  disabled={disabled}
+                  type="number"
+                  step={0.01}
+                  min={0}
+                  value={globalCalc.utilFeeIndividualOver3YearsByn}
+                  onChange={(e) =>
+                    updateGlobalCalculator("utilFeeIndividualOver3YearsByn", Number.parseFloat(e.target.value) || 0)
+                  }
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Курс BYN → USD (1 BYN = X USD)">
+                <div className="rounded-xl border border-border bg-secondary/30 px-3 py-2 font-mono text-sm">
+                  {formatUsdRate(exchangeRates.bynUsdRate)}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {exchangeRates.source === "live" && exchangeRates.date
+                    ? `Автоматически с open.er-api.com, обновлено ${exchangeRates.date}.`
+                    : "Резервный курс — API временно недоступен."}
+                </p>
+              </Field>
+              <Field label="Сообщение для юрлиц/ИП">
+                <textarea
+                  disabled={disabled}
+                  value={globalCalc.utilFeeLegalEntityMessage}
+                  onChange={(e) => updateGlobalCalculator("utilFeeLegalEntityMessage", e.target.value)}
+                  className={textareaClass}
+                />
+              </Field>
+              <Field label="Предупреждение о документах">
+                <textarea
+                  disabled={disabled}
+                  value={globalCalc.utilFeeDocumentsWarning}
+                  onChange={(e) => updateGlobalCalculator("utilFeeDocumentsWarning", e.target.value)}
+                  className={textareaClass}
+                />
+              </Field>
+            </div>
+          </EditorSpoiler>
+
+          <div className="flex flex-wrap gap-2">
+            {content.countries.map((region) => (
+              <Button
+                key={region.id}
+                type="button"
+                size="sm"
+                variant={calculatorCountryId === region.id ? "default" : "secondary"}
+                disabled={disabled}
+                onClick={() => setCalculatorCountryId(region.id)}
+                className="rounded-full"
+              >
+                {region.flag} {COUNTRY_ID_TO_LABEL[region.id]}
+              </Button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Сейчас редактируете: <span className="font-semibold text-foreground">{calculatorCountry.name}</span>
+          </p>
+
+          <EditorSpoiler title="Доставка и комиссия">
+            <p className="mb-4 text-sm text-muted-foreground">
+              Параметры логистики и перевода для выбранной страны покупки. Все автомобили доставляются в Республику
+              Беларусь.
+            </p>
+            <div className="grid gap-4 md:grid-cols-3">
+              <Field label="Процент за перевод, %">
+                <input
+                  disabled={disabled}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.1}
+                  value={Math.round(calcCountrySettings.transferPercent * 1000) / 10}
+                  onChange={(e) =>
+                    patchCalculatorCountry(calculatorCountryId, (settings) => ({
+                      ...settings,
+                      transferPercent: Math.max(0, (Number.parseFloat(e.target.value) || 0) / 100),
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Фиксированная часть комиссии, USD">
+                <input
+                  disabled={disabled}
+                  type="number"
+                  min={0}
+                  step={10}
+                  value={calcCountrySettings.transferFixedUsd}
+                  onChange={(e) =>
+                    patchCalculatorCountry(calculatorCountryId, (settings) => ({
+                      ...settings,
+                      transferFixedUsd: Math.max(0, Number.parseInt(e.target.value, 10) || 0),
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Доставка в Беларусь, USD">
+                <input
+                  disabled={disabled}
+                  type="number"
+                  min={0}
+                  step={50}
+                  value={calcCountrySettings.deliveryUsd}
+                  onChange={(e) =>
+                    patchCalculatorCountry(calculatorCountryId, (settings) => ({
+                      ...settings,
+                      deliveryUsd: Math.max(0, Number.parseInt(e.target.value, 10) || 0),
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </Field>
             </div>
           </EditorSpoiler>
 
           <EditorSpoiler title="Дополнительные услуги">
+            <p className="mb-4 text-sm text-muted-foreground">
+              Услуги, которые клиент выбирает чекбоксами в калькуляторе. «Подбор автомобиля» — здесь, не в базовом
+              расчёте.
+            </p>
             <div className="rounded-2xl border border-border bg-card p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-sm font-semibold">Услуги в калькуляторе</span>
@@ -1560,23 +1704,20 @@ const ContentEditor = ({
                   size="sm"
                   disabled={disabled}
                   onClick={() =>
-                    onUpdate((current) => {
-                      const max = Math.max(0, ...current.calculator.addons.map((item) => item.sortOrder));
+                    patchCalculatorCountry(calculatorCountryId, (settings) => {
+                      const max = Math.max(0, ...settings.addons.map((item) => item.sortOrder));
                       return {
-                        ...current,
-                        calculator: {
-                          ...current.calculator,
-                          addons: [
-                            ...current.calculator.addons,
-                            {
-                              id: `addon-${Date.now()}`,
-                              label: "Новая услуга",
-                              priceUsd: 100,
-                              enabled: true,
-                              sortOrder: max + 1,
-                            },
-                          ],
-                        },
+                        ...settings,
+                        addons: [
+                          ...settings.addons,
+                          {
+                            id: `addon-${Date.now()}`,
+                            label: "Новая услуга",
+                            priceUsd: 100,
+                            enabled: true,
+                            sortOrder: max + 1,
+                          },
+                        ],
                       };
                     })
                   }
@@ -1585,7 +1726,7 @@ const ContentEditor = ({
                 </Button>
               </div>
               <div className="space-y-4">
-                {[...content.calculator.addons]
+                {[...calcCountrySettings.addons]
                   .sort((a, b) => a.sortOrder - b.sortOrder)
                   .map((addon) => (
                     <div key={addon.id} className="rounded-xl border border-border/80 p-4">
@@ -1594,26 +1735,24 @@ const ContentEditor = ({
                           disabled={disabled}
                           value={addon.label}
                           onChange={(e) =>
-                            onUpdate((current) => ({
-                              ...current,
-                              calculator: {
-                                ...current.calculator,
-                                addons: current.calculator.addons.map((item) =>
-                                  item.id === addon.id ? { ...item, label: e.target.value } : item,
-                                ),
-                              },
+                            patchCalculatorCountry(calculatorCountryId, (settings) => ({
+                              ...settings,
+                              addons: settings.addons.map((item) =>
+                                item.id === addon.id ? { ...item, label: e.target.value } : item,
+                              ),
                             }))
                           }
                           className={inputClass}
                         />
                       </Field>
                       <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-5 lg:items-end">
-                        <div className="space-y-1 lg:col-span-1">
-                          <div className="text-sm font-semibold">Id</div>
-                          <div className="rounded-xl border border-border bg-secondary/30 px-3 py-2 font-mono text-xs text-muted-foreground break-all">
-                            {addon.id}
-                          </div>
-                        </div>
+                        <Field label="Id">
+                          <CalculatorAddonIdField
+                            addonId={addon.id}
+                            disabled={disabled}
+                            onCommit={handleCalculatorAddonIdChange}
+                          />
+                        </Field>
                         <Field label="Стоимость, USD">
                           <input
                             disabled={disabled}
@@ -1622,16 +1761,13 @@ const ContentEditor = ({
                             step={10}
                             value={addon.priceUsd}
                             onChange={(e) =>
-                              onUpdate((current) => ({
-                                ...current,
-                                calculator: {
-                                  ...current.calculator,
-                                  addons: current.calculator.addons.map((item) =>
-                                    item.id === addon.id
-                                      ? { ...item, priceUsd: Number.parseInt(e.target.value, 10) || 0 }
-                                      : item,
-                                  ),
-                                },
+                              patchCalculatorCountry(calculatorCountryId, (settings) => ({
+                                ...settings,
+                                addons: settings.addons.map((item) =>
+                                  item.id === addon.id
+                                    ? { ...item, priceUsd: Number.parseInt(e.target.value, 10) || 0 }
+                                    : item,
+                                ),
                               }))
                             }
                             className={inputClass}
@@ -1643,16 +1779,13 @@ const ContentEditor = ({
                             type="number"
                             value={addon.sortOrder}
                             onChange={(e) =>
-                              onUpdate((current) => ({
-                                ...current,
-                                calculator: {
-                                  ...current.calculator,
-                                  addons: current.calculator.addons.map((item) =>
-                                    item.id === addon.id
-                                      ? { ...item, sortOrder: Number.parseInt(e.target.value, 10) || 0 }
-                                      : item,
-                                  ),
-                                },
+                              patchCalculatorCountry(calculatorCountryId, (settings) => ({
+                                ...settings,
+                                addons: settings.addons.map((item) =>
+                                  item.id === addon.id
+                                    ? { ...item, sortOrder: Number.parseInt(e.target.value, 10) || 0 }
+                                    : item,
+                                ),
                               }))
                             }
                             className={inputClass}
@@ -1665,14 +1798,11 @@ const ContentEditor = ({
                               <Switch
                                 checked={addon.enabled}
                                 onCheckedChange={(checked) =>
-                                  onUpdate((current) => ({
-                                    ...current,
-                                    calculator: {
-                                      ...current.calculator,
-                                      addons: current.calculator.addons.map((item) =>
-                                        item.id === addon.id ? { ...item, enabled: checked } : item,
-                                      ),
-                                    },
+                                  patchCalculatorCountry(calculatorCountryId, (settings) => ({
+                                    ...settings,
+                                    addons: settings.addons.map((item) =>
+                                      item.id === addon.id ? { ...item, enabled: checked } : item,
+                                    ),
                                   }))
                                 }
                                 disabled={disabled}
@@ -1692,12 +1822,9 @@ const ContentEditor = ({
                             size="sm"
                             disabled={disabled}
                             onClick={() =>
-                              onUpdate((current) => ({
-                                ...current,
-                                calculator: {
-                                  ...current.calculator,
-                                  addons: current.calculator.addons.filter((item) => item.id !== addon.id),
-                                },
+                              patchCalculatorCountry(calculatorCountryId, (settings) => ({
+                                ...settings,
+                                addons: settings.addons.filter((item) => item.id !== addon.id),
                               }))
                             }
                           >

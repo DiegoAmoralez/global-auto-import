@@ -1,3 +1,4 @@
+import { createDefaultCalculatorCountrySettings, createDefaultCalculatorSettings } from "@/lib/calculator/countrySettings";
 import hero from "@/assets/hero.jpg";
 import korea from "@/assets/country-korea.jpg";
 import china from "@/assets/country-china.jpg";
@@ -85,25 +86,7 @@ export const createSeedContent = (): CmsContent => ({
     successTitle: "Заявка отправлена",
     successText: "Менеджер свяжется с вами в течение 15 минут.",
   },
-  calculator: {
-    customsRatePercent: 18,
-    customsFixedUsd: 600,
-    preferentialCustomsLabel: "Льготная растаможка (−50% к сумме таможенных платежей)",
-    preferentialCustomsMultiplier: 0.5,
-    destinations: [
-      { id: "kz", label: "Казахстан", deliveryUsd: 2200, sortOrder: 1, preferentialCustoms: false },
-      { id: "by", label: "Беларусь", deliveryUsd: 1950, sortOrder: 2, preferentialCustoms: true },
-      { id: "ru", label: "Россия", deliveryUsd: 2800, sortOrder: 3, preferentialCustoms: false },
-    ],
-    addons: [
-      { id: "selection", label: "Подбор автомобиля", priceUsd: 300, enabled: true, sortOrder: 1 },
-      { id: "history", label: "Проверка истории", priceUsd: 80, enabled: true, sortOrder: 2 },
-      { id: "video", label: "Фото/видео осмотр", priceUsd: 120, enabled: true, sortOrder: 3 },
-      { id: "delivery", label: "Доставка до города клиента", priceUsd: 600, enabled: true, sortOrder: 4 },
-      { id: "cert", label: "Сертификация", priceUsd: 450, enabled: true, sortOrder: 5 },
-      { id: "insurance", label: "Страхование доставки", priceUsd: 250, enabled: true, sortOrder: 6 },
-    ],
-  },
+  calculator: createDefaultCalculatorSettings(),
   countries: [
     {
       id: "korea",
@@ -125,6 +108,7 @@ export const createSeedContent = (): CmsContent => ({
       published: true,
       calculatorEnabled: true,
       calculatorDefaultCurrency: "KRW",
+      calculatorSettings: createDefaultCalculatorCountrySettings(),
       sortOrder: 1,
     },
     {
@@ -147,6 +131,7 @@ export const createSeedContent = (): CmsContent => ({
       published: true,
       calculatorEnabled: true,
       calculatorDefaultCurrency: "CNY",
+      calculatorSettings: createDefaultCalculatorCountrySettings(),
       sortOrder: 2,
     },
     {
@@ -169,6 +154,7 @@ export const createSeedContent = (): CmsContent => ({
       published: true,
       calculatorEnabled: true,
       calculatorDefaultCurrency: "USD",
+      calculatorSettings: createDefaultCalculatorCountrySettings(),
       sortOrder: 3,
     },
     {
@@ -191,6 +177,7 @@ export const createSeedContent = (): CmsContent => ({
       published: true,
       calculatorEnabled: true,
       calculatorDefaultCurrency: "EUR",
+      calculatorSettings: createDefaultCalculatorCountrySettings(),
       sortOrder: 4,
     },
     {
@@ -213,6 +200,7 @@ export const createSeedContent = (): CmsContent => ({
       published: true,
       calculatorEnabled: true,
       calculatorDefaultCurrency: "USD",
+      calculatorSettings: createDefaultCalculatorCountrySettings(),
       sortOrder: 5,
     },
   ],
