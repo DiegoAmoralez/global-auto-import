@@ -54,6 +54,10 @@ export const Header = () => {
       navigate("/calculator");
       return;
     }
+    if (href === "#faq") {
+      navigate("/faq");
+      return;
+    }
     if (!href.startsWith("#")) return;
     if (location.pathname !== "/") {
       navigate(`/${href}`);
@@ -81,17 +85,35 @@ export const Header = () => {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-all duration-300">
-      <div className={`container flex h-14 items-center justify-between rounded-2xl border backdrop-blur-xl transition-all duration-300 lg:h-16 ${scrolled ? "border-border/80 bg-background/95 shadow-card" : "border-white/70 bg-background/90 shadow-soft"}`}>
+      <div
+        className={`container flex h-14 items-center justify-between rounded-2xl border backdrop-blur-xl transition-all duration-300 lg:h-16 ${
+          scrolled
+            ? "border-border/80 bg-background/95 shadow-card"
+            : "border-white/10 bg-surface-dark/92 shadow-elevated md:border-white/70 md:bg-background/90 md:shadow-soft"
+        }`}
+      >
         <AnimatedLink
           to="/"
           onClick={handleLogoClick}
           aria-label="На главную"
-          className="flex items-center gap-2 rounded-xl outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-w-0 items-center gap-2.5 rounded-xl outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <img src={logo} alt="" className="h-9 w-9 rounded-xl object-cover" aria-hidden />
-          <div className="hidden sm:block leading-tight">
-            <div className="text-sm font-bold tracking-wide text-foreground">{brandName}</div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Авто под ключ</div>
+          <img src={logo} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover" aria-hidden />
+          <div className="min-w-0 leading-tight">
+            <div
+              className={`truncate text-sm font-bold tracking-wide ${
+                scrolled ? "text-foreground" : "text-on-dark md:text-foreground"
+              }`}
+            >
+              {brandName}
+            </div>
+            <div
+              className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${
+                scrolled ? "text-muted-foreground" : "text-on-dark/70 md:text-muted-foreground"
+              }`}
+            >
+              Пригон авто
+            </div>
           </div>
         </AnimatedLink>
 
@@ -169,7 +191,7 @@ export const Header = () => {
 
         <button
           onClick={() => setOpen((v) => !v)}
-          className="xl:hidden text-foreground p-2"
+          className={`p-2 xl:hidden ${scrolled ? "text-foreground" : "text-on-dark md:text-foreground"}`}
           aria-label="Меню"
         >
           {open ? <X /> : <Menu />}

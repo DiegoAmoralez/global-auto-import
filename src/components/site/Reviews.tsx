@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Star } from "lucide-react";
+import { MobileCardSlider } from "@/components/site/MobileCardSlider";
 
 const reviews = [
   { name: "Алексей", city: "Минск", car: "Hyundai Palisade из Кореи", text: "Заказал Palisade — получил полный отчет на каждом этапе. Цена под ключ совпала с расчетом до доллара." },
@@ -9,14 +10,14 @@ const reviews = [
 ];
 
 export const Reviews = () => (
-  <section className="py-12 lg:py-16 bg-secondary/40">
+  <section className="bg-secondary/40 py-10 sm:py-12 lg:py-16">
     <div className="container">
-      <div className="max-w-3xl mb-8">
-        <div className="text-accent text-xs uppercase tracking-[0.3em] mb-4">Отзывы</div>
-        <h2 className="text-4xl lg:text-5xl font-bold text-balance">Что говорят клиенты</h2>
+      <div className="mb-6 max-w-3xl sm:mb-8">
+        <div className="mb-3 text-xs uppercase tracking-[0.3em] text-accent sm:mb-4">Отзывы</div>
+        <h2 className="text-balance text-2xl font-bold sm:text-3xl lg:text-5xl">Что говорят клиенты</h2>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <MobileCardSlider desktopClassName="gap-5 sm:grid-cols-2 lg:grid-cols-4" slideClassName="basis-[90%] sm:basis-[72%]">
         {reviews.map((r, i) => (
           <motion.div
             key={r.name}
@@ -24,19 +25,23 @@ export const Reviews = () => (
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-50px" }}
             transition={{ duration: 0.5, delay: i * 0.08 }}
-            className="bg-card border border-border rounded-3xl p-6 hover:shadow-card transition-shadow"
+            className="flex h-full flex-col rounded-3xl border border-border bg-card p-5 transition-shadow duration-200 ease-out hover:shadow-card sm:p-6"
           >
-            <div className="flex gap-0.5 text-accent mb-4">
-              {[...Array(5)].map((_, j) => <Star key={j} className="w-4 h-4 fill-current" />)}
+            <div className="mb-3 flex gap-0.5 text-accent sm:mb-4">
+              {[...Array(5)].map((_, j) => (
+                <Star key={j} className="h-4 w-4 fill-current" />
+              ))}
             </div>
-            <p className="text-foreground/85 text-sm leading-relaxed mb-5">«{r.text}»</p>
+            <p className="mb-4 flex-1 text-sm leading-relaxed text-foreground/85 sm:mb-5">«{r.text}»</p>
             <div className="border-t border-border pt-4">
               <div className="font-semibold">{r.name}</div>
-              <div className="text-xs text-muted-foreground">{r.city} • {r.car}</div>
+              <div className="text-xs text-muted-foreground">
+                {r.city} • {r.car}
+              </div>
             </div>
           </motion.div>
         ))}
-      </div>
+      </MobileCardSlider>
     </div>
   </section>
 );

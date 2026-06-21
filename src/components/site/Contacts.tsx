@@ -3,13 +3,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle2, type LucideIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useCms } from "@/lib/cms/useCms";
 import { resolveMailtoHref, resolveTelegramHref } from "@/lib/cms/contactLinks";
 import { LeadSubmitError, submitLead } from "@/lib/leads/submitLead";
+import { formatMoneyInput } from "@/lib/formatMoneyInput";
+
+const COUNTRY_OPTIONS = ["Корея", "Китай", "США", "Европа", "ОАЭ", "Не определился"];
 
 export const Contacts = () => {
   const { content } = useCms();
@@ -21,6 +23,7 @@ export const Contacts = () => {
   const [successOpen, setSuccessOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [country, setCountry] = useState("");
+  const [budget, setBudget] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -39,7 +42,7 @@ export const Contacts = () => {
         context: {
           "Модель автомобиля": String(formData.get("model") ?? "").trim() || "—",
           "Страна авто": country || "—",
-          "Бюджет, USD": String(formData.get("budget") ?? "").trim() || "—",
+          "Бюджет, USD": budget.trim() || "—",
           Комментарий: String(formData.get("comment") ?? "").trim() || "—",
         },
       });
@@ -49,6 +52,7 @@ export const Contacts = () => {
       setSuccessOpen(true);
       form.reset();
       setCountry("");
+      setBudget("");
     } catch (error: unknown) {
       toast({
         title: "Заявка не отправлена",
@@ -65,23 +69,20 @@ export const Contacts = () => {
     if (!open) {
       setFormKey((key) => key + 1);
       setCountry("");
+      setBudget("");
     }
   };
 
   return (
-    <section id="contacts" className="py-12 lg:py-16 bg-surface-dark">
+    <section id="contacts" className="bg-surface-dark py-10 sm:py-12 lg:py-16">
       <div className="container">
-        <div className="grid lg:grid-cols-2 gap-8">
+        <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <div>
-            <div className="text-accent text-xs uppercase tracking-[0.3em] mb-4">{contacts.kicker}</div>
-            <h2 className="text-on-dark text-4xl lg:text-5xl font-bold text-balance">
-              {contacts.heading}
-            </h2>
-            <p className="mt-5 text-on-dark/70 text-lg">
-              {contacts.intro}
-            </p>
+            <div className="mb-3 text-xs uppercase tracking-[0.3em] text-accent sm:mb-4">{contacts.kicker}</div>
+            <h2 className="text-balance text-2xl font-bold text-on-dark sm:text-3xl lg:text-5xl">{contacts.heading}</h2>
+            <p className="mt-4 text-sm leading-relaxed text-on-dark/70 sm:mt-5 sm:text-base lg:text-lg">{contacts.intro}</p>
 
-            <div className="mt-8 space-y-4">
+            <div className="mt-6 grid gap-3 sm:mt-8 sm:gap-4">
               <Info icon={Phone} title={contacts.infoPhoneTitle} href={siteSettings.phoneHref.trim() || undefined}>
                 {siteSettings.phone}
               </Info>
@@ -96,8 +97,12 @@ export const Contacts = () => {
               <Info icon={Mail} title={contacts.infoEmailTitle} href={mailHref || undefined}>
                 {siteSettings.email}
               </Info>
-              <Info icon={MapPin} title={contacts.officeLabel}>{contacts.office}</Info>
-              <Info icon={Clock} title={contacts.hoursLabel}>{contacts.hours}</Info>
+              <Info icon={MapPin} title={contacts.officeLabel}>
+                {contacts.office}
+              </Info>
+              <Info icon={Clock} title={contacts.hoursLabel}>
+                {contacts.hours}
+              </Info>
             </div>
           </div>
 
@@ -105,39 +110,80 @@ export const Contacts = () => {
             key={formKey}
             id="contact-request"
             onSubmit={handleSubmit}
-            className="scroll-mt-24 rounded-3xl border border-white/10 bg-surface-elevated p-8 shadow-elevated"
+            className="scroll-mt-24 rounded-3xl border border-white/10 bg-surface-elevated p-5 shadow-elevated sm:p-6 lg:p-8"
           >
-            <div className="space-y-4">
+            <div className="mb-5 border-b border-white/10 pb-4 sm:mb-6">
+              <h3 className="text-lg font-bold text-on-dark sm:text-xl">Оставить заявку</h3>
+              <p className="mt-1 text-sm text-on-dark/60">Ответим в рабочее время и пришлём ориентир по срокам и бюджету.</p>
+            </div>
+
+            <div className="space-y-4 sm:space-y-5">
               <DarkField label="Имя">
-                <Input name="name" required autoComplete="name" className="border-white/10 bg-white/5 text-on-dark" />
+                <Input
+                  name="name"
+                  required
+                  autoComplete="name"
+                  className="h-12 border-white/10 bg-white/5 text-base text-on-dark"
+                />
               </DarkField>
               <DarkField label="Телефон">
-                <Input name="phone" required type="tel" autoComplete="tel" className="border-white/10 bg-white/5 text-on-dark" />
+                <Input
+                  name="phone"
+                  required
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className="h-12 border-white/10 bg-white/5 text-base text-on-dark"
+                />
               </DarkField>
               <DarkField label="Модель автомобиля">
-                <Input name="model" placeholder="Например, BMW X5 или Zeekr 001" className="border-white/10 bg-white/5 text-on-dark" />
+                <Input
+                  name="model"
+                  placeholder="Например, BMW X5 или Zeekr 001"
+                  className="h-12 border-white/10 bg-white/5 text-base text-on-dark"
+                />
               </DarkField>
               <DarkField label={contacts.countryLabel}>
-                <Select value={country} onValueChange={setCountry}>
-                  <SelectTrigger className="border-white/10 bg-white/5 text-on-dark">
-                    <SelectValue placeholder={contacts.countryPlaceholder} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {["Корея", "Китай", "США", "Европа", "ОАЭ", "Не определился"].map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-base text-on-dark outline-none transition-colors duration-200 focus:border-accent"
+                >
+                  <option value="" disabled>
+                    {contacts.countryPlaceholder}
+                  </option>
+                  {COUNTRY_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
               </DarkField>
               <DarkField label={contacts.budgetLabel}>
-                <Input name="budget" type="number" placeholder={contacts.budgetPlaceholder} className="border-white/10 bg-white/5 text-on-dark" />
+                <Input
+                  name="budget"
+                  inputMode="numeric"
+                  value={budget}
+                  onChange={(e) => setBudget(formatMoneyInput(e.target.value))}
+                  placeholder={contacts.budgetPlaceholder}
+                  autoComplete="off"
+                  className="h-12 border-white/10 bg-white/5 text-base text-on-dark"
+                />
               </DarkField>
               <DarkField label={contacts.commentLabel}>
-                <Textarea name="comment" rows={4} className="border-white/10 bg-white/5 text-on-dark" />
+                <Textarea
+                  name="comment"
+                  rows={4}
+                  className="min-h-28 border-white/10 bg-white/5 text-base text-on-dark"
+                />
               </DarkField>
-              <Button type="submit" variant="hero" size="xl" disabled={isSubmitting} className="mt-2 w-full text-base shadow-gold">
+              <Button
+                type="submit"
+                variant="hero"
+                size="xl"
+                disabled={isSubmitting}
+                className="mt-1 h-12 w-full text-base shadow-gold transition-transform duration-200 active:scale-[0.98] sm:h-14"
+              >
                 {isSubmitting ? "Отправка…" : contacts.submitLabel}
               </Button>
             </div>
@@ -152,7 +198,7 @@ export const Contacts = () => {
           </div>
           <DialogTitle className="text-balance text-2xl font-bold tracking-tight">{contacts.successTitle}</DialogTitle>
           <DialogDescription className="pt-2 text-base leading-relaxed text-muted-foreground">{contacts.successText}</DialogDescription>
-          <Button type="button" variant="hero" className="mt-4 w-full" onClick={() => handleSuccessOpenChange(false)}>
+          <Button type="button" variant="hero" className="mt-4 h-12 w-full" onClick={() => handleSuccessOpenChange(false)}>
             Закрыть
           </Button>
         </DialogContent>
@@ -172,13 +218,13 @@ const Info = ({
   href?: string;
   children: ReactNode;
 }) => (
-  <div className="flex items-start gap-4">
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+  <div className="flex items-start gap-3 rounded-2xl border border-white/5 bg-white/[0.03] p-3 sm:gap-4 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent sm:h-11 sm:w-11">
       <Icon className="h-5 w-5" aria-hidden />
     </div>
     <div className="min-w-0">
-      <div className="text-xs uppercase tracking-widest text-on-dark/55">{title}</div>
-      <div className="font-semibold text-on-dark">
+      <div className="text-[11px] uppercase tracking-widest text-on-dark/55">{title}</div>
+      <div className="text-sm font-semibold text-on-dark sm:text-base">
         {href ? (
           <a
             href={href}
@@ -197,7 +243,7 @@ const Info = ({
 
 const DarkField = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="space-y-2">
-    <Label className="text-on-dark/80 text-sm">{label}</Label>
+    <Label className="text-sm text-on-dark/80">{label}</Label>
     {children}
   </div>
 );

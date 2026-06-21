@@ -11,6 +11,7 @@ import CalculatorPage from "./pages/CalculatorPage.tsx";
 import VipCalculatorPage from "./pages/VipCalculatorPage.tsx";
 import CarsPage from "./pages/CarsPage.tsx";
 import InStockPage from "./pages/InStockPage.tsx";
+import FaqPage from "./pages/FaqPage.tsx";
 import Index from "./pages/Index.tsx";
 import LegalPage from "./pages/LegalPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
@@ -33,6 +34,7 @@ const App = () => (
               <Route path="/cars" element={<CarsPage />} />
               <Route path="/in-stock" element={<InStockPage />} />
               <Route path="/calculator" element={<CalculatorPage />} />
+              <Route path="/faq" element={<FaqPage />} />
               <Route path="/vip_calculator" element={<VipCalculatorPage />} />
               <Route path="/admin" element={<Admin />} />
               <Route path={LEGAL_PATHS.privacy} element={<LegalPage />} />

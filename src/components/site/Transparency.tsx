@@ -11,7 +11,7 @@ const items = [
 ];
 
 export const Transparency = () => (
-  <section className="py-12 lg:py-16 bg-surface-dark relative overflow-hidden">
+  <section className="relative overflow-hidden bg-surface-dark py-10 sm:py-12 lg:py-16">
     <div className="absolute inset-0 bg-radial-gold opacity-40" />
     <div className="container relative">
       <div className="grid lg:grid-cols-2 gap-8 items-center">
@@ -22,10 +22,10 @@ export const Transparency = () => (
           transition={{ duration: 0.6 }}
         >
           <div className="text-accent text-xs uppercase tracking-[0.3em] mb-4">Прозрачность</div>
-          <h2 className="text-on-dark text-4xl lg:text-5xl font-bold text-balance">
+          <h2 className="text-balance text-2xl font-bold text-on-dark sm:text-3xl lg:text-5xl">
             Вы всегда понимаете, за что платите
           </h2>
-          <p className="mt-5 text-on-dark/70 text-lg">
+          <p className="mt-4 text-sm leading-relaxed text-on-dark/70 sm:mt-5 sm:text-base lg:text-lg">
             Мы открыто показываем все этапы расходов, документы и статусы. Никаких скрытых строк в счете.
           </p>
         </motion.div>

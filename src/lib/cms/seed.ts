@@ -47,9 +47,10 @@ export const createSeedContent = (): CmsContent => ({
     { id: "uae", label: "ОАЭ", href: "/uae", visible: true, sortOrder: 6 },
     { id: "inventory", label: "Авто в наличии", href: "/in-stock", visible: true, sortOrder: 7 },
     { id: "calculator", label: "Калькулятор", href: "/calculator", visible: true, sortOrder: 8 },
-    { id: "cars", label: "Примеры авто", href: "/cars", visible: true, sortOrder: 9 },
-    { id: "how", label: "Как мы работаем", href: "#how", visible: true, sortOrder: 10 },
-    { id: "contacts", label: "Контакты", href: "#contacts", visible: true, sortOrder: 11 },
+    { id: "faq", label: "FAQ", href: "/faq", visible: true, sortOrder: 9 },
+    { id: "cars", label: "Примеры авто", href: "/cars", visible: true, sortOrder: 10 },
+    { id: "how", label: "Как мы работаем", href: "#how", visible: true, sortOrder: 11 },
+    { id: "contacts", label: "Контакты", href: "#contacts", visible: true, sortOrder: 12 },
   ],
   mobileStickyCta: { label: "Рассчитать авто", href: "/calculator" },
   hero: {

@@ -65,11 +65,11 @@ export const Hero = () => {
             {content.hero.eyebrow}
           </div>
 
-          <h1 className="text-on-dark text-4xl sm:text-5xl lg:text-7xl font-bold leading-[1.05] text-balance">
+          <h1 className="text-balance text-3xl font-bold leading-[1.08] text-on-dark sm:text-5xl lg:text-7xl">
             {content.hero.headline}
           </h1>
 
-          <p className="mt-6 text-lg lg:text-xl text-on-dark/75 max-w-2xl text-balance">
+          <p className="mt-5 max-w-2xl text-balance text-base leading-relaxed text-on-dark/75 sm:mt-6 sm:text-lg lg:text-xl">
             {content.hero.subhead}
           </p>
 

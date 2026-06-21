@@ -6,7 +6,6 @@ import { HowItWorks } from "@/components/site/HowItWorks";
 import { Transparency } from "@/components/site/Transparency";
 import { Manager } from "@/components/site/Manager";
 import { Reviews } from "@/components/site/Reviews";
-import { Faq } from "@/components/site/Faq";
 import { Contacts } from "@/components/site/Contacts";
 import { Footer } from "@/components/site/Footer";
 import { ChatWidget } from "@/components/site/ChatWidget";
@@ -35,7 +34,6 @@ const Index = () => {
         <Transparency />
         <Manager />
         <Reviews />
-        <Faq />
         <Contacts />
       </main>
       <Footer />
