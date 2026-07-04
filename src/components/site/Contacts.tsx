@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle2, type LucideIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -144,20 +145,21 @@ export const Contacts = () => {
                 />
               </DarkField>
               <DarkField label={contacts.countryLabel}>
-                <select
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="h-12 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-base text-on-dark outline-none transition-colors duration-200 focus:border-accent"
-                >
-                  <option value="" disabled>
-                    {contacts.countryPlaceholder}
-                  </option>
-                  {COUNTRY_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
+                <Select value={country || undefined} onValueChange={setCountry}>
+                  <SelectTrigger
+                    aria-label={contacts.countryLabel}
+                    className="h-12 rounded-xl border-white/10 bg-white/5 text-base text-on-dark focus:border-accent focus:ring-accent"
+                  >
+                    <SelectValue placeholder={contacts.countryPlaceholder} />
+                  </SelectTrigger>
+                  <SelectContent className="border-border bg-card text-foreground">
+                    {COUNTRY_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </DarkField>
               <DarkField label={contacts.budgetLabel}>
                 <Input
