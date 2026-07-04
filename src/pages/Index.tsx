@@ -1,4 +1,3 @@
-import { Header } from "@/components/site/Header";
 import { Hero } from "@/components/site/Hero";
 import { Benefits } from "@/components/site/Benefits";
 import { Countries } from "@/components/site/Countries";
@@ -7,8 +6,6 @@ import { Transparency } from "@/components/site/Transparency";
 import { Manager } from "@/components/site/Manager";
 import { Reviews } from "@/components/site/Reviews";
 import { Contacts } from "@/components/site/Contacts";
-import { Footer } from "@/components/site/Footer";
-import { ChatWidget } from "@/components/site/ChatWidget";
 import { useEffect } from "react";
 
 const Index = () => {
@@ -24,21 +21,16 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main>
-        <Hero />
-        <Benefits />
-        <Countries />
-        <HowItWorks />
-        <Transparency />
-        <Manager />
-        <Reviews />
-        <Contacts />
-      </main>
-      <Footer />
-      <ChatWidget />
-    </div>
+    <>
+      <Hero />
+      <Benefits />
+      <Countries />
+      <HowItWorks />
+      <Transparency />
+      <Manager />
+      <Reviews />
+      <Contacts />
+    </>
   );
 };
 

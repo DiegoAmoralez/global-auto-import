@@ -1,8 +1,6 @@
 import { useEffect } from "react";
 import { CalculatorSection } from "@/components/site/Calculator";
-import { ChatWidget } from "@/components/site/ChatWidget";
-import { Footer } from "@/components/site/Footer";
-import { Header } from "@/components/site/Header";
+
 const CalculatorPage = () => {
   useEffect(() => {
     document.title = "Калькулятор стоимости — PKMOTORS";
@@ -15,16 +13,7 @@ const CalculatorPage = () => {
     document.head.appendChild(meta);
   }, []);
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main>
-        <CalculatorSection className="pt-24 lg:pt-28" />
-      </main>
-      <Footer />
-      <ChatWidget />
-    </div>
-  );
+  return <CalculatorSection className="pt-20 lg:pt-28" />;
 };
 
 export default CalculatorPage;

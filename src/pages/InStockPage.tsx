@@ -7,9 +7,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { LeadContactFormFields } from "@/components/site/LeadContactFormFields";
 import { CarPhotoCarousel } from "@/components/site/CarPhotoCarousel";
 import { CarPhotoLightboxDialog } from "@/components/site/CarPhotoLightboxDialog";
-import { ChatWidget } from "@/components/site/ChatWidget";
-import { Footer } from "@/components/site/Footer";
-import { Header } from "@/components/site/Header";
 import { useCms } from "@/lib/cms/useCms";
 import { getFeaturedCarCardClass } from "@/lib/cms/carListingUi";
 import { useToast } from "@/hooks/use-toast";
@@ -40,7 +37,7 @@ const InStockPage = () => {
   const [bookingMessenger, setBookingMessenger] = useState("");
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const { toast } = useToast();
-  const [photoLightbox, setPhotoLightbox] = useState<{ photos: string[]; title: string } | null>(null);
+  const [photoLightbox, setPhotoLightbox] = useState<{ photos: string[]; title: string; initialIndex?: number } | null>(null);
 
   useEffect(() => {
     document.title = "Авто в наличии — PKMOTORS";
@@ -111,23 +108,21 @@ const InStockPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main>
-        <section className="relative overflow-hidden bg-surface-dark pb-12 pt-28 text-on-dark lg:pb-16 lg:pt-32">
+    <>
+      <section className="relative overflow-hidden bg-surface-dark pb-8 pt-20 text-on-dark lg:pb-16 lg:pt-32">
           <div className="absolute -right-32 top-10 h-96 w-96 rounded-full bg-accent/15 blur-3xl" />
           <div className="container relative">
             <div className="max-w-3xl">
-              <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">{heading.kicker}</div>
-              <h1 className="text-balance text-4xl font-bold lg:text-6xl">{heading.heading}</h1>
-              <p className="mt-5 max-w-2xl text-lg text-on-dark/70">
+              <div className="mb-2 text-xs uppercase tracking-[0.3em] text-accent lg:mb-4">{heading.kicker}</div>
+              <h1 className="text-balance text-2xl font-bold sm:text-3xl lg:text-6xl">{heading.heading}</h1>
+              <p className="mt-3 max-w-2xl text-sm text-on-dark/70 lg:mt-5 lg:text-lg">
                 Машины, которые уже доступны для быстрого бронирования или идут ближайшей поставкой. Есть новые авто и авто с пробегом.
               </p>
             </div>
           </div>
         </section>
 
-        <section className="py-12 lg:py-16">
+        <section className="py-8 lg:py-16">
           <div className="container">
             {cars.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-border bg-secondary/20 p-10 text-center">
@@ -151,26 +146,23 @@ const InStockPage = () => {
                     className={getFeaturedCarCardClass(
                       car.featured,
                       cn(
-                        "group cursor-pointer overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+                        "group overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-card",
                         car.booked && "border-amber-500/40 bg-secondary/20",
                       ),
                     )}
-                    tabIndex={0}
-                    onClick={() => setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}` })}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}` });
-                      }
-                    }}
-                    aria-label={`${car.title}: открыть фото`}
                   >
                     {car.featured ? (
                       <div className="bg-gradient-gold px-4 py-2 text-center text-xs font-bold uppercase tracking-[0.16em] text-accent-foreground">
                         Выбор PKMOTORS
                       </div>
                     ) : null}
-                    <CarPhotoCarousel photos={[car.image, ...(car.images ?? [])]} alt={`${car.title} ${car.year}`}>
+                    <CarPhotoCarousel
+                      photos={[car.image, ...(car.images ?? [])]}
+                      alt={`${car.title} ${car.year}`}
+                      onOpenGallery={(startIndex) =>
+                        setPhotoLightbox({ photos: [car.image, ...(car.images ?? [])], title: `${car.title} ${car.year}`, initialIndex: startIndex })
+                      }
+                    >
                       <div className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-soft backdrop-blur-md">
                         <Flag country={car.country} />
                       </div>
@@ -184,7 +176,7 @@ const InStockPage = () => {
                         Забронировано
                       </div>
                     ) : null}
-                    <div className="p-6">
+                    <div className="p-4 sm:p-6">
                       <div className="mb-4 flex items-start justify-between gap-3">
                         <div>
                           <h3 className="text-xl font-bold">{car.title}</h3>
@@ -224,14 +216,12 @@ const InStockPage = () => {
             )}
           </div>
         </section>
-      </main>
-      <Footer />
-      <ChatWidget />
       <CarPhotoLightboxDialog
         open={photoLightbox !== null}
         onOpenChange={handlePhotoLightboxOpenChange}
         photos={photoLightbox?.photos ?? []}
         title={photoLightbox?.title ?? ""}
+        initialIndex={photoLightbox?.initialIndex}
       />
       <Dialog open={bookingOpen} onOpenChange={handleBookingOpenChange}>
         <DialogContent className="gap-0 overflow-hidden rounded-3xl border-border p-0 shadow-card sm:max-w-md">
@@ -311,7 +301,7 @@ const InStockPage = () => {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 };
 

@@ -78,7 +78,7 @@ export const Contacts = () => {
     <section id="contacts" className="bg-surface-dark py-10 sm:py-12 lg:py-16">
       <div className="container">
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-          <div>
+          <div className="hidden lg:block">
             <div className="mb-3 text-xs uppercase tracking-[0.3em] text-accent sm:mb-4">{contacts.kicker}</div>
             <h2 className="text-balance text-2xl font-bold text-on-dark sm:text-3xl lg:text-5xl">{contacts.heading}</h2>
             <p className="mt-4 text-sm leading-relaxed text-on-dark/70 sm:mt-5 sm:text-base lg:text-lg">{contacts.intro}</p>

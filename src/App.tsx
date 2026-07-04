@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CmsProvider } from "@/lib/cms/CmsProvider";
 import { ScrollToTop } from "@/components/ScrollToTop";
-import { PageTransition } from "@/components/site/PageTransition";
+import { SiteLayout } from "@/components/site/SiteLayout";
 import Admin from "./pages/Admin.tsx";
 import CalculatorPage from "./pages/CalculatorPage.tsx";
 import VipCalculatorPage from "./pages/VipCalculatorPage.tsx";
@@ -29,14 +29,14 @@ const App = () => (
         <BrowserRouter>
           <ScrollToTop />
           <Routes>
-            <Route element={<PageTransition />}>
+            <Route path="/admin" element={<Admin />} />
+            <Route element={<SiteLayout />}>
               <Route path="/" element={<Index />} />
               <Route path="/cars" element={<CarsPage />} />
               <Route path="/in-stock" element={<InStockPage />} />
               <Route path="/calculator" element={<CalculatorPage />} />
               <Route path="/faq" element={<FaqPage />} />
               <Route path="/vip_calculator" element={<VipCalculatorPage />} />
-              <Route path="/admin" element={<Admin />} />
               <Route path={LEGAL_PATHS.privacy} element={<LegalPage />} />
               <Route path={LEGAL_PATHS.terms} element={<LegalPage />} />
               <Route path={LEGAL_PATHS.userAgreement} element={<LegalPage />} />

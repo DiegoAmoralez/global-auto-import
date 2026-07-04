@@ -1,8 +1,5 @@
 import { useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { ChatWidget } from "@/components/site/ChatWidget";
-import { Footer } from "@/components/site/Footer";
-import { Header } from "@/components/site/Header";
 import { LegalDocumentLayout } from "@/components/site/LegalDocumentLayout";
 import { getLegalCompanyInfo, getLegalDocumentByPath } from "@/lib/legal/getLegalDocument";
 import { useCms } from "@/lib/cms/useCms";
@@ -24,16 +21,7 @@ const LegalPage = () => {
 
   if (!legalDocument) return <Navigate to="/" replace />;
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main>
-        <LegalDocumentLayout document={legalDocument} />
-      </main>
-      <Footer />
-      <ChatWidget />
-    </div>
-  );
+  return <LegalDocumentLayout document={legalDocument} />;
 };
 
 export default LegalPage;

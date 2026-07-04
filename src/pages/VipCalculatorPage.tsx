@@ -1,8 +1,5 @@
 import { useEffect } from "react";
 import { VipUsaCalculator } from "@/components/site/VipUsaCalculator";
-import { ChatWidget } from "@/components/site/ChatWidget";
-import { Footer } from "@/components/site/Footer";
-import { Header } from "@/components/site/Header";
 
 const VipCalculatorPage = () => {
   useEffect(() => {
@@ -16,16 +13,7 @@ const VipCalculatorPage = () => {
     document.head.appendChild(meta);
   }, []);
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main>
-        <VipUsaCalculator className="pt-24 lg:pt-28" />
-      </main>
-      <Footer />
-      <ChatWidget />
-    </div>
-  );
+  return <VipUsaCalculator className="pt-20 lg:pt-28" />;
 };
 
 export default VipCalculatorPage;

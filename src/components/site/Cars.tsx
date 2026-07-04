@@ -56,7 +56,7 @@ export const Cars = () => {
   const [country, setCountry] = useState<CountryFilter>("Все");
   const [engine, setEngine] = useState<(typeof ENGINES)[number]>("Все");
   const [priceTier, setPriceTier] = useState<PriceFilter>("Все");
-  const [photoLightbox, setPhotoLightbox] = useState<{ photos: string[]; title: string } | null>(null);
+  const [photoLightbox, setPhotoLightbox] = useState<{ photos: string[]; title: string; initialIndex?: number } | null>(null);
   const heading = content.sectionHeadings.cars;
 
   const publishedCars = useMemo(
@@ -120,12 +120,12 @@ export const Cars = () => {
   };
 
   return (
-    <section id="cars" className="bg-secondary/40 pb-12 pt-24 lg:pb-14 lg:pt-28">
+    <section id="cars" className="bg-secondary/40 pb-10 pt-20 lg:pb-14 lg:pt-28">
       <div className="container">
-        <div className="mb-7 max-w-2xl">
-          <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">{heading.kicker}</div>
-          <h1 className="text-balance text-4xl font-bold lg:text-6xl">{heading.heading}</h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground">
+        <div className="mb-5 max-w-2xl lg:mb-7">
+          <div className="mb-2 text-xs uppercase tracking-[0.3em] text-accent lg:mb-4">{heading.kicker}</div>
+          <h1 className="text-balance text-2xl font-bold sm:text-3xl lg:text-6xl">{heading.heading}</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:mt-5 sm:text-base lg:leading-7">
             Новые авто и машины с пробегом из пяти направлений — фильтруйте по стране, двигателю и бюджету. Нашли пример?
             Запросите расчёт — менеджер уточнит стоимость под ключ. Цены ориентировочны; объявления носят рекламный характер
             и не являются публичной офертой.
@@ -216,19 +216,16 @@ export const Cars = () => {
               transition={{ duration: 0.5, delay: i * 0.05 }}
               className={getFeaturedCarCardClass(
                 c.featured,
-                "group cursor-pointer bg-card border border-border rounded-3xl overflow-hidden hover:shadow-card hover:-translate-y-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+                "group bg-card border border-border rounded-3xl overflow-hidden hover:shadow-card hover:-translate-y-1 transition-all",
               )}
-              tabIndex={0}
-              onClick={() => setPhotoLightbox({ photos: [c.image, ...(c.images ?? [])], title: `${c.title} ${c.year}` })}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setPhotoLightbox({ photos: [c.image, ...(c.images ?? [])], title: `${c.title} ${c.year}` });
-                }
-              }}
-              aria-label={`${c.title}: открыть фото`}
             >
-              <CarPhotoCarousel photos={[c.image, ...(c.images ?? [])]} alt={`${c.title} ${c.year}`}>
+              <CarPhotoCarousel
+                photos={[c.image, ...(c.images ?? [])]}
+                alt={`${c.title} ${c.year}`}
+                onOpenGallery={(startIndex) =>
+                  setPhotoLightbox({ photos: [c.image, ...(c.images ?? [])], title: `${c.title} ${c.year}`, initialIndex: startIndex })
+                }
+              >
                 <div className="absolute top-3 left-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-soft backdrop-blur-md" aria-label={c.country}>
                   <Flag country={c.country} className="h-5 w-7" />
                 </div>
@@ -282,6 +279,7 @@ export const Cars = () => {
         onOpenChange={handlePhotoLightboxOpenChange}
         photos={photoLightbox?.photos ?? []}
         title={photoLightbox?.title ?? ""}
+        initialIndex={photoLightbox?.initialIndex}
       />
     </section>
   );
@@ -298,7 +296,7 @@ const CatalogFilterColumn = ({ label, hint, children }: { label: string; hint: s
 );
 
 const pillBase =
-  "inline-flex max-w-full items-center gap-1 rounded-lg border px-2 py-1 text-left text-xs font-medium transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-35";
+  "inline-flex max-w-full min-h-10 items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-sm font-medium transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-35 sm:min-h-0 sm:px-2 sm:py-1 sm:text-xs";
 
 const CompactCountryPill = ({
   active,

@@ -1,8 +1,6 @@
 import { useEffect } from "react";
 import { Cars } from "@/components/site/Cars";
-import { ChatWidget } from "@/components/site/ChatWidget";
-import { Footer } from "@/components/site/Footer";
-import { Header } from "@/components/site/Header";
+
 const CarsPage = () => {
   useEffect(() => {
     document.title = "Примеры новых и б/у авто — PKMOTORS";
@@ -12,16 +10,7 @@ const CarsPage = () => {
     document.head.appendChild(meta);
   }, []);
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main>
-        <Cars />
-      </main>
-      <Footer />
-      <ChatWidget />
-    </div>
-  );
+  return <Cars />;
 };
 
 export default CarsPage;

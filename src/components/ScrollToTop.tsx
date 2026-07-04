@@ -1,6 +1,6 @@
 import { useLayoutEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { scrollToAnchorCentered, scrollToIdWithHeaderOffset } from "@/lib/scrollAnchor";
+import { scrollToIdWithHeaderOffset } from "@/lib/scrollAnchor";
 
 const scrollDocumentTop = () => {
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -16,8 +16,7 @@ export const ScrollToTop = () => {
     if (hash) {
       const id = decodeURIComponent(hash.slice(1));
       const tryAnchor = () => {
-        if (id === "contact-request") return scrollToIdWithHeaderOffset(id, "auto");
-        return scrollToAnchorCentered(`#${id}`, "auto");
+        return scrollToIdWithHeaderOffset(id, "auto");
       };
       if (!tryAnchor()) {
         requestAnimationFrame(() => {

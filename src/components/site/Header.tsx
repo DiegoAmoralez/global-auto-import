@@ -6,7 +6,7 @@ import logo from "@/assets/logo.jpg";
 import { Button } from "@/components/ui/button";
 import { useCms } from "@/lib/cms/useCms";
 import { appHref, isRouterLinkTarget } from "@/lib/routes";
-import { scrollToAnchorCentered } from "@/lib/scrollAnchor";
+import { scrollToIdWithHeaderOffset } from "@/lib/scrollAnchor";
 import { resolveTelegramHref } from "@/lib/cms/contactLinks";
 
 const REGION_PAGE_PATHS: Record<string, string> = {
@@ -45,8 +45,9 @@ export const Header = () => {
   const headerTelegramLabel = content.siteSettings.telegram.trim() || "Telegram";
 
   const scrollToHash = (href: string) => {
-    if (!scrollToAnchorCentered(href, "smooth")) return;
-    window.history.pushState(null, "", href);
+    const id = href.startsWith("#") ? href.slice(1) : href;
+    if (!scrollToIdWithHeaderOffset(id, "smooth")) return;
+    window.history.pushState(null, "", href.startsWith("#") ? href : `#${href}`);
   };
 
   const handleHashClick = (href: string) => {
@@ -60,8 +61,7 @@ export const Header = () => {
     }
     if (!href.startsWith("#")) return;
     if (location.pathname !== "/") {
-      navigate(`/${href}`);
-      window.setTimeout(() => scrollToHash(href), 100);
+      navigate({ pathname: "/", hash: href.slice(1) });
       return;
     }
     scrollToHash(href);
@@ -71,10 +71,20 @@ export const Header = () => {
     event.preventDefault();
     setOpen(false);
     navigate({ pathname: "/", hash: "", search: "" });
-    window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
   };
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -84,9 +94,9 @@ export const Header = () => {
   }, []);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-all duration-300">
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-[padding] duration-300">
       <div
-        className={`container flex h-14 items-center justify-between rounded-2xl border backdrop-blur-xl transition-all duration-300 lg:h-16 ${
+        className={`container flex h-14 items-center justify-between rounded-2xl border backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300 lg:h-16 ${
           scrolled
             ? "border-border/80 bg-background/95 shadow-card"
             : "border-white/10 bg-surface-dark/92 shadow-elevated md:border-white/70 md:bg-background/90 md:shadow-soft"
@@ -189,17 +199,33 @@ export const Header = () => {
           </Button>
         </div>
 
+        <a
+          href={content.siteSettings.phoneHref}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-transparent transition-all duration-200 hover:border-border hover:bg-secondary/80 active:scale-[0.98] md:hidden ${scrolled ? "text-foreground" : "text-on-dark"}`}
+          aria-label={`Позвонить: ${content.siteSettings.phone}`}
+        >
+          <Phone className="h-5 w-5" aria-hidden />
+        </a>
+
         <button
           onClick={() => setOpen((v) => !v)}
-          className={`p-2 xl:hidden ${scrolled ? "text-foreground" : "text-on-dark md:text-foreground"}`}
-          aria-label="Меню"
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 hover:bg-secondary/80 active:scale-[0.98] xl:hidden ${scrolled ? "text-foreground" : "text-on-dark md:text-foreground"}`}
+          aria-label={open ? "Закрыть меню" : "Открыть меню"}
+          aria-expanded={open}
         >
-          {open ? <X /> : <Menu />}
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {open && (
-        <div className="container mt-2 rounded-2xl border border-border bg-background/95 py-4 shadow-card backdrop-blur-xl xl:hidden">
+        <>
+          <button
+            type="button"
+            className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px] xl:hidden"
+            aria-label="Закрыть меню"
+            onClick={() => setOpen(false)}
+          />
+          <div className="container relative z-50 mt-2 rounded-2xl border border-border bg-background/95 py-4 shadow-card backdrop-blur-xl xl:hidden">
           <div className="flex flex-col gap-1">
             {regionNavItems.length > 0 && (
               <>
@@ -217,11 +243,18 @@ export const Header = () => {
             {mainNavItems.length > 0 && <div className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">Меню</div>}
             {mainNavItems.map((n) =>
               n.href.startsWith("/") ? (
-                <AnimatedLink key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</AnimatedLink>
+                <AnimatedLink key={n.href} to={n.href} onClick={() => setOpen(false)} className="min-h-11 rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</AnimatedLink>
               ) : (
-                <a key={n.href} href={n.href} onClick={(event) => { event.preventDefault(); setOpen(false); handleHashClick(n.href); }} className="rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</a>
+                <a key={n.href} href={n.href} onClick={(event) => { event.preventDefault(); setOpen(false); handleHashClick(n.href); }} className="min-h-11 rounded-xl px-3 py-3 text-foreground hover:bg-secondary">{n.label}</a>
               ),
             )}
+            <a
+              href={content.siteSettings.phoneHref}
+              className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-secondary md:hidden"
+            >
+              <Phone className="h-4 w-4 shrink-0" aria-hidden />
+              {content.siteSettings.phone}
+            </a>
             {headerTelegramHref ? (
               <a
                 href={headerTelegramHref}
@@ -254,6 +287,7 @@ export const Header = () => {
             </Button>
           </div>
         </div>
+        </>
       )}
     </header>
   );

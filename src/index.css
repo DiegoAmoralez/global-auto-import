@@ -117,12 +117,17 @@
     overflow-x: clip;
   }
 
-  /* Radix Select/Dialog блокирует скролл и добавляет margin-right — при scrollbar-gutter это даёт сдвиг */
+  /* Radix Select/Dialog блокирует скролл и добавляет padding-right — при scrollbar-gutter это даёт сдвиг */
+  html[data-scroll-locked],
   body[data-scroll-locked] {
     overflow: hidden !important;
     margin-right: 0 !important;
     padding-right: 0 !important;
     padding-left: 0 !important;
+  }
+
+  body[data-scroll-locked] .chat-widget-root {
+    pointer-events: none;
   }
 
   h1, h2, h3, h4 {

@@ -47,11 +47,11 @@ export const MobileCardSlider = ({
   return (
     <>
       <div className={cn(showOnDesktop, desktopClassName)}>{children}</div>
-      <div className={hiddenOnDesktop}>
+      <div className={cn(hiddenOnDesktop, "overflow-hidden")}>
         <Carousel setApi={setApi} opts={{ align: "start", containScroll: "trimSnaps" }} className="w-full">
-          <CarouselContent className="-ml-3">
+          <CarouselContent className="-ml-2 sm:-ml-3">
             {children.map((child, index) => (
-              <CarouselItem key={index} className={cn(slideClassName, "pl-3")}>
+              <CarouselItem key={index} className={cn(slideClassName, "pl-2 sm:pl-3")}>
                 {child}
               </CarouselItem>
             ))}
@@ -67,8 +67,8 @@ export const MobileCardSlider = ({
                 aria-current={index === current ? "true" : undefined}
                 onClick={() => api?.scrollTo(index)}
                 className={cn(
-                  "h-2 rounded-full transition-all duration-200 ease-out",
-                  index === current ? "w-6 bg-accent" : "w-2 bg-border hover:bg-accent/40",
+                  "rounded-full transition-all duration-200 ease-out",
+                  index === current ? "h-2.5 w-8 bg-accent" : "h-2.5 w-2.5 bg-border hover:bg-accent/40",
                 )}
               />
             ))}

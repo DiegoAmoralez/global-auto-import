@@ -53,20 +53,21 @@ export const ChatWidget = () => {
   if (!content.siteSettings.chatEnabled) return null;
 
   return (
-    <>
+    <div className="chat-widget-root">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={label}
         className={cn(
-          "group fixed bottom-5 right-5 z-50 flex items-center rounded-full bg-gradient-gold text-accent-foreground shadow-gold",
-          "transition-[width,min-width,gap,padding,transform] duration-300 ease-out",
+          "chat-widget-fab group fixed z-50 flex items-center rounded-full bg-gradient-gold text-accent-foreground shadow-gold",
+          "bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))]",
+          "transition-[width,min-width,gap,padding,transform,opacity] duration-300 ease-out",
           "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           open
             ? "min-h-14 gap-2 px-4 py-2.5"
-            : "h-14 w-14 justify-center p-0 [@media(hover:hover)]:hover:min-h-14 [@media(hover:hover)]:hover:w-auto [@media(hover:hover)]:hover:max-w-[min(100vw-2.5rem,17rem)] [@media(hover:hover)]:hover:justify-start [@media(hover:hover)]:hover:gap-2 [@media(hover:hover)]:hover:px-4 [@media(hover:hover)]:hover:py-2.5",
+            : "h-14 w-14 justify-center p-0 [@media(hover:hover)]:hover:min-h-14 [@media(hover:hover)]:hover:w-auto [@media(hover:hover)]:hover:max-w-[min(100dvw-2.5rem,17rem)] [@media(hover:hover)]:hover:justify-start [@media(hover:hover)]:hover:gap-2 [@media(hover:hover)]:hover:px-4 [@media(hover:hover)]:hover:py-2.5",
         )}
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden>
@@ -76,8 +77,8 @@ export const ChatWidget = () => {
           className={cn(
             "overflow-hidden whitespace-nowrap text-left text-sm font-semibold transition-[max-width,opacity,margin] duration-300 ease-out",
             open
-              ? "max-w-[min(100vw-6rem,14rem)] opacity-100"
-              : "max-w-0 opacity-0 [@media(hover:hover)]:group-hover:max-w-[min(100vw-6rem,14rem)] [@media(hover:hover)]:group-hover:opacity-100 group-focus-visible:max-w-[min(100vw-6rem,14rem)] group-focus-visible:opacity-100",
+              ? "max-w-[min(100dvw-6rem,14rem)] opacity-100"
+              : "max-w-0 opacity-0 [@media(hover:hover)]:group-hover:max-w-[min(100dvw-6rem,14rem)] [@media(hover:hover)]:group-hover:opacity-100 group-focus-visible:max-w-[min(100dvw-6rem,14rem)] group-focus-visible:opacity-100",
           )}
         >
           {label}
@@ -91,7 +92,7 @@ export const ChatWidget = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-24 right-5 z-50 w-[340px] max-w-[calc(100vw-2.5rem)] bg-card border border-border rounded-3xl shadow-elevated overflow-hidden"
+            className="fixed bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+4.5rem)] right-[max(1.25rem,env(safe-area-inset-right))] z-50 w-[340px] max-w-[calc(100dvw-2.5rem)] overflow-hidden rounded-3xl border border-border bg-card shadow-elevated"
           >
             <div className="bg-surface-dark text-on-dark p-5 flex items-center gap-3">
               <img src={logo} alt="" className="w-11 h-11 rounded-xl object-cover" />
@@ -114,7 +115,7 @@ export const ChatWidget = () => {
                     key={q}
                     type="button"
                     onClick={() => setMsg(q)}
-                    className="text-xs px-3 py-1.5 rounded-full bg-accent/10 text-accent border border-accent/20 hover:bg-accent hover:text-accent-foreground transition-colors"
+                    className="min-h-10 rounded-full border border-accent/20 bg-accent/10 px-3 py-2 text-sm text-accent transition-colors duration-200 hover:bg-accent hover:text-accent-foreground active:scale-[0.98]"
                   >
                     {q}
                   </button>
@@ -138,6 +139,6 @@ export const ChatWidget = () => {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </div>
   );
 };

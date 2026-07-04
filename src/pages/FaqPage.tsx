@@ -1,8 +1,5 @@
 import { useEffect } from "react";
-import { ChatWidget } from "@/components/site/ChatWidget";
 import { Faq } from "@/components/site/Faq";
-import { Footer } from "@/components/site/Footer";
-import { Header } from "@/components/site/Header";
 
 const FaqPage = () => {
   useEffect(() => {
@@ -17,13 +14,8 @@ const FaqPage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="pt-20 lg:pt-24">
-        <Faq variant="page" />
-      </main>
-      <Footer />
-      <ChatWidget />
+    <div className="pt-20 lg:pt-24">
+      <Faq variant="page" />
     </div>
   );
 };

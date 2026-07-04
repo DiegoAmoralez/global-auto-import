@@ -15,11 +15,11 @@ export const Faq = ({ variant = "embedded" }: FaqProps) => {
       id={isPage ? undefined : "faq"}
       className={cn(
         "border-y border-border/60 bg-gradient-to-b from-secondary/25 via-background to-background",
-        isPage ? "py-10 sm:py-12 lg:py-16" : "py-10 lg:py-12",
+        isPage ? "py-8 sm:py-12 lg:py-16" : "py-10 lg:py-12",
       )}
     >
       <div className="container max-w-6xl">
-        <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between lg:mb-8">
+        <div className="mb-4 flex flex-col gap-3 sm:mb-7 sm:flex-row sm:items-end sm:justify-between lg:mb-8">
           <div className="max-w-xl">
             <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
               <MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden />
@@ -28,7 +28,7 @@ export const Faq = ({ variant = "embedded" }: FaqProps) => {
             <h2
               className={cn(
                 "text-balance font-bold tracking-tight",
-                isPage ? "text-3xl sm:text-4xl lg:text-5xl" : "text-2xl sm:text-3xl lg:text-4xl",
+                isPage ? "text-2xl sm:text-3xl lg:text-5xl" : "text-2xl sm:text-3xl lg:text-4xl",
               )}
             >
               Вопросы, которые задают чаще всего

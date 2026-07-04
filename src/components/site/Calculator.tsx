@@ -371,13 +371,13 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
 
   return (
     <>
-    <section id="calculator" className={cn("relative overflow-hidden bg-background py-12 lg:py-16", className)}>
+    <section id="calculator" className={cn("relative overflow-hidden bg-background py-8 lg:py-16", className)}>
       <div className="absolute -top-40 -right-40 h-[500px] w-[500px] bg-radial-gold opacity-50" />
       <div className="container relative">
-        <div className="mb-8 max-w-3xl">
-          <div className="mb-4 text-xs uppercase tracking-[0.3em] text-accent">Калькулятор</div>
-          <h1 className="text-balance text-4xl font-bold lg:text-5xl">Калькулятор стоимости авто под ключ</h1>
-          <p className="mt-4 text-lg text-muted-foreground">
+        <div className="mb-5 max-w-3xl lg:mb-8">
+          <div className="mb-2 text-xs uppercase tracking-[0.3em] text-accent lg:mb-4">Калькулятор</div>
+          <h1 className="text-balance text-2xl font-bold sm:text-3xl lg:text-5xl">Калькулятор стоимости авто под ключ</h1>
+          <p className="mt-2 text-sm text-muted-foreground lg:mt-4 lg:text-lg">
             Укажите параметры авто — получите ориентир по цене «под ключ» и понятную разбивку расходов. Точную сумму
             менеджер подтвердит после проверки лота.
           </p>
@@ -540,7 +540,7 @@ export const CalculatorSection = ({ className }: { className?: string }) => {
               <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-accent">
                 <Sparkles className="h-4 w-4" /> Предварительный расчет
               </div>
-              <div className="grid auto-rows-[3rem] grid-cols-[minmax(0,1fr)_9.5rem] gap-x-4 [contain:layout]">
+              <div className="grid auto-rows-min grid-cols-1 gap-y-2 sm:auto-rows-[3rem] sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:gap-x-4 sm:gap-y-0 [contain:layout]">
                 {breakdownRows.map((row) => (
                   <Row key={row.key} label={row.label} value={row.value} />
                 ))}
@@ -722,7 +722,7 @@ const Field = ({ label, hint, children }: { label: string; hint?: string; childr
 
 const Row = ({ label, value }: { label: string; value: string }) => (
   <>
-    <span className="line-clamp-2 flex items-center py-1 text-sm leading-snug text-on-dark/70">{label}</span>
-    <span className="flex items-center justify-end py-1 text-sm font-semibold tabular-nums text-on-dark">{value}</span>
+    <span className="line-clamp-2 flex items-center py-0.5 text-sm leading-snug text-on-dark/70 sm:py-1">{label}</span>
+    <span className="flex items-center justify-start py-0.5 text-base font-semibold tabular-nums text-on-dark sm:justify-end sm:py-1 sm:text-sm">{value}</span>
   </>
 );

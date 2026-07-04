@@ -240,16 +240,16 @@ export const VipUsaCalculator = ({ className }: { className?: string }) => {
 
   return (
     <>
-      <section className={cn("relative overflow-hidden bg-muted/40 py-12 lg:py-16", className)}>
+      <section className={cn("relative overflow-hidden bg-muted/40 py-8 lg:py-16", className)}>
         <div className="absolute -top-32 right-0 h-[420px] w-[420px] bg-radial-gold opacity-40" aria-hidden />
         <div className="container relative">
-          <div className="mb-10 grid items-center gap-8 lg:mb-12 lg:grid-cols-2 lg:gap-12">
+          <div className="mb-6 grid items-center gap-5 lg:mb-12 lg:grid-cols-2 lg:gap-12">
             <div>
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.28em] text-accent">США · Литва · Беларусь</p>
-              <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.28em] text-accent lg:mb-3">США · Литва · Беларусь</p>
+              <h1 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl lg:text-5xl">
                 Калькулятор доставки авто из США
               </h1>
-              <p className="mt-4 max-w-xl text-base text-muted-foreground lg:text-lg">
+              <p className="mt-2 max-w-xl text-sm text-muted-foreground lg:mt-4 lg:text-lg">
                 Схема: покупка на аукционе США, доставка в порт, переброска в Клайпеду и оформление. Сумма ниже — ориентир:
                 курс и пошлины меняются, перед оплатой зафиксируем условия письменно.
               </p>

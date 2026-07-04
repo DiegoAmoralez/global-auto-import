@@ -13,12 +13,12 @@ export const LegalDocumentLayout = ({
   children?: ReactNode;
 }) => (
   <>
-    <section className="relative overflow-hidden bg-surface-dark pb-10 pt-28 text-on-dark lg:pb-12 lg:pt-32">
+    <section className="relative overflow-hidden bg-surface-dark pb-8 pt-20 text-on-dark lg:pb-12 lg:pt-32">
       <div className="absolute -right-32 top-10 h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
       <div className="container relative max-w-3xl">
-        <div className="mb-3 text-xs uppercase tracking-[0.28em] text-accent">Правовая информация</div>
-        <h1 className="text-balance text-3xl font-bold tracking-tight lg:text-5xl">{document.title}</h1>
-        <p className="mt-4 text-sm text-on-dark/60">Редакция от {document.updatedAt}. Применимо к пользователям на территории Республики Беларусь.</p>
+        <div className="mb-2 text-xs uppercase tracking-[0.28em] text-accent lg:mb-3">Правовая информация</div>
+        <h1 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl lg:text-5xl">{document.title}</h1>
+        <p className="mt-2 text-xs text-on-dark/60 sm:text-sm lg:mt-4">Редакция от {document.updatedAt}. Применимо к пользователям на территории Республики Беларусь.</p>
       </div>
     </section>
 

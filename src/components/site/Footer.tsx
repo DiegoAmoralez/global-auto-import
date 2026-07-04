@@ -5,7 +5,7 @@ import { useCms } from "@/lib/cms/useCms";
 
 export const Footer = () => {
   const { content } = useCms();
-  const { siteSettings } = content;
+  const { siteSettings, contacts } = content;
   const brand = siteSettings.brandName.replace(/\s+/g, " ").trim() || "PKMOTORS";
   const brandUpper = brand.toUpperCase();
   const legal = [...siteSettings.legalLinks].filter((l) => l.visible).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -33,7 +33,6 @@ export const Footer = () => {
               ["Калькулятор", "/calculator"],
               ["Примеры авто", "/cars"],
               ["Как мы работаем", "/#how"],
-              ["Контакты", "/#contacts"],
             ]}
           />
 
@@ -53,10 +52,11 @@ export const Footer = () => {
             <ul className="space-y-2 text-sm text-on-dark/65">
               <li>{siteSettings.phone}</li>
               <li>{siteSettings.email}</li>
+              <li>Telegram: {siteSettings.telegram}</li>
+              <li>{contacts.office || siteSettings.address}</li>
               <li>
-                Telegram: {siteSettings.telegram}
+                {contacts.hoursLabel}: {contacts.hours}
               </li>
-              <li>{siteSettings.address}</li>
             </ul>
           </div>
         </div>
