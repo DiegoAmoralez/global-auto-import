@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PKMOTORS">
+  <rect width="64" height="64" rx="14" fill="#050505" />
+  <path d="M16 32c0-9.4 7.3-17.1 16.5-17.9v9.8H24c-4.4 0-8 3.6-8 8.1Z" fill="#ffffff" />
+  <path d="M16 32.4c.2 8.9 7 16.2 15.8 17.5v-9.4H24c-4.4 0-8-3.6-8-8.1Z" fill="#ffffff" />
+  <path d="M20.6 32.2c0-4 3.2-7.2 7.2-7.2h3.9v14.4h-3.9c-4 0-7.2-3.2-7.2-7.2Z" fill="#ffffff" />
+  <path d="M36.8 14.3c5.1 1.1 9.5 4.4 12 8.9l-12 7.1v-16Z" fill="#ffffff" />
+  <path d="M40.7 32.3 52 25.7c.6 2 .9 4.1.9 6.3 0 2.4-.4 4.7-1.1 6.8l-11.1-6.5Z" fill="#ffffff" />
+  <path d="M36.8 34.3 49.4 42c-2.7 4.1-7.2 7.1-12.6 8V34.3Z" fill="#ffffff" />
+</svg>
