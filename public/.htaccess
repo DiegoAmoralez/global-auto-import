@@ -1,8 +1,17 @@
+# PKMOTORS — Plesk / Apache SPA + PHP API
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Keep real files and directories (api/, uploads/, assets/, etc.)
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # SPA fallback
   RewriteRule ^index\.html$ - [L]
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]
 </IfModule>
+
+# Optional: block listing
+Options -Indexes

@@ -1,9 +1,31 @@
-# PK Motors
+# PKMOTORS — global-auto-import
 
-Лендинг и CMS для портала импорта автомобилей из Кореи, Китая и США.
+Лендинг и CMS импорта автомобилей (Корея, Китай, США, Европа, ОАЭ).
 
-## Supabase CMS
+## Хостинг HB.BY / Plesk
 
-1. Откройте Supabase SQL Editor.
-2. Выполните SQL из `supabase/migrations/20260427184900_cms.sql`.
-3. Запустите сайт. Админка доступна по `/admin`.
+Production target: static Vite build in `httpdocs` + PHP 8.2 API + MySQL.
+
+→ Полная инструкция: **[DEPLOY-HB-BY.md](./DEPLOY-HB-BY.md)**  
+→ План в Project store: `docs/hb-by-hosting-plan.md`
+
+```bash
+npm ci
+cp .env.local.example .env.local
+npm run build:plesk
+# загрузите dist-plesk/* в httpdocs
+```
+
+## Локальная разработка
+
+```bash
+npm install
+cp .env.local.example .env.local
+npm run dev
+```
+
+Админка: `/admin`. Без PHP API сайт работает на localStorage (офлайн fallback).
+
+## Legacy Supabase
+
+Папка `supabase/` и `src/lib/cms/supabase.ts` сохранены как архив. На HB.BY не используются — backend = `server/api/*.php`.

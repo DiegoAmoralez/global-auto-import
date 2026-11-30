@@ -1,31 +1,32 @@
+/**
+ * @deprecated HB.BY / Plesk uses PHP+MySQL (`src/lib/cms/api.ts` + `server/api`).
+ * Kept for reference / emergency revive of a Supabase project only.
+ */
 import { createClient } from "@supabase/supabase-js";
 import { seedContent } from "./seed";
 import { hashPassword, normalizeCmsContent } from "./storage";
 import { type CmsContent, type CmsRole, type CmsSession, type CmsUser, type CreateCmsUserInput } from "./types";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "https://dhivmiieiwfaumshoqqk.supabase.co";
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "";
 
 const readEnvKey = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** JWT anon key (eyJ...) — нужен для Storage из браузера. Publishable key (sb_publishable_...) не подходит. */
 export const supabaseAnonJwtKey = readEnvKey(import.meta.env.VITE_SUPABASE_ANON_KEY);
 
-export const isSupabaseStorageKeyConfigured = () => supabaseAnonJwtKey.startsWith("eyJ");
+export const isSupabaseStorageKeyConfigured = () => Boolean(supabaseUrl) && supabaseAnonJwtKey.startsWith("eyJ");
 
 export const SUPABASE_STORAGE_KEY_HINT =
-  "Задайте VITE_SUPABASE_ANON_KEY в .env.local — JWT вида eyJ... из Supabase → Settings → API → anon public. Ключ sb_publishable_... для Storage не работает.";
+  "Supabase deprecated for HB.BY. Use PHP API (`VITE_CMS_BACKEND=php`). For legacy: set VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY.";
 
 export const assertSupabaseStorageKeyConfigured = () => {
   if (isSupabaseStorageKeyConfigured()) return;
   throw new Error(SUPABASE_STORAGE_KEY_HINT);
 };
 
-const supabaseAnonKey =
-  supabaseAnonJwtKey ||
-  readEnvKey(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) ||
-  "sb_publishable_WM6p2bjqqHpuTVM5QO8kAA_7I1vVKyR";
+const supabaseAnonKey = supabaseAnonJwtKey || readEnvKey(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) || "missing";
 
-export const supabase = createClient(supabaseUrl, isSupabaseStorageKeyConfigured() ? supabaseAnonJwtKey : supabaseAnonKey);
+export const supabase = createClient(supabaseUrl || "http://127.0.0.1", supabaseAnonKey);
 
 type DbUser = { id: string; name: string; username: string; role: CmsRole; created_at: string; updated_at: string };
 type LoginResult = DbUser & { token: string };

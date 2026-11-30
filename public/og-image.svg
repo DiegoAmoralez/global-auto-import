@@ -25,7 +25,7 @@
     </linearGradient>
   </defs>
 
-  <rect width="1200" height="630" fill="#0f0f0f" />
+  <!-- No opaque base fill — hero photo must remain visible under gradients -->
   <rect width="1200" height="630" fill="url(#goldGlow)" />
   <rect width="1200" height="630" fill="url(#heroOverlay)" />
   <rect width="1200" height="630" fill="url(#bottomFade)" />
