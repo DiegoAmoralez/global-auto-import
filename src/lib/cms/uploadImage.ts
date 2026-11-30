@@ -1,10 +1,5 @@
+import { uploadRemoteImage } from "./api";
 import { isLocalCmsSession, loadCmsSession } from "./storage";
-import {
-  assertSupabaseStorageKeyConfigured,
-  isSupabaseStorageKeyConfigured,
-  supabase,
-  SUPABASE_STORAGE_KEY_HINT,
-} from "./supabase";
 
 const MIME_BY_EXT: Record<string, string> = {
   jpg: "image/jpeg",
@@ -97,93 +92,19 @@ export const prepareImageFileForUpload = async (file: File): Promise<File> => {
   });
 };
 
-const buildStoragePath = (fileName: string) => {
-  const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "-") || "photo.jpg";
-  const uniqueId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  return `cars/${Date.now()}-${uniqueId}-${safeName}`;
-};
-
-const isPersistableImageUrl = (url: string) => /^https?:\/\//i.test(url.trim());
+const isPersistableImageUrl = (url: string) => /^https?:\/\//i.test(url.trim()) || url.trim().startsWith("/");
 
 const formatUploadError = (status: number, serverMessage?: string) => {
   if (status === 401) {
-    return "Сессия CMS истекла. Выйдите и войдите снова как malukalo.";
+    return "Сессия CMS истекла. Выйдите и войдите снова.";
   }
   if (status === 503) {
-    return "На Vercel не настроены SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY. Добавьте их и сделайте redeploy.";
+    return serverMessage ?? "API загрузки недоступен. Проверьте config.php и права на uploads/cms.";
   }
   if (status === 413) {
     return "Файл больше 10 МБ.";
   }
-  if (serverMessage?.toLowerCase().includes("bucket")) {
-    return `${serverMessage} Выполните SQL из supabase/migrations/20260607150000_repair_cms_images_storage.sql`;
-  }
   return serverMessage ?? `Ошибка загрузки (${status})`;
-};
-
-const uploadCmsImageDirect = async (file: File) => {
-  assertSupabaseStorageKeyConfigured();
-  const contentType = resolveImageContentType(file);
-  const path = buildStoragePath(file.name);
-  const { error } = await supabase.storage.from("cms-images").upload(path, file, {
-    contentType,
-    upsert: false,
-    cacheControl: "3600",
-  });
-
-  if (error) {
-    if (/bucket|not found|row-level security|policy/i.test(error.message)) {
-      throw new Error(`${error.message}. В Supabase SQL Editor выполните repair_cms_images_storage.sql.`);
-    }
-    throw new Error(error.message);
-  }
-
-  return supabase.storage.from("cms-images").getPublicUrl(path).data.publicUrl;
-};
-
-const uploadCmsImageViaApi = async (file: File, token: string) => {
-  const contentType = resolveImageContentType(file);
-  const response = await fetch("/api/upload-cms-image", {
-    method: "POST",
-    headers: {
-      "Content-Type": contentType,
-      "X-File-Name": encodeURIComponent(file.name),
-      "X-Cms-Token": token,
-    },
-    body: file,
-  });
-
-  const payload = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
-
-  if (!response.ok) {
-    throw new Error(formatUploadError(response.status, payload.error));
-  }
-
-  if (!payload.url) {
-    throw new Error("Storage не вернул URL файла.");
-  }
-
-  return payload.url;
-};
-
-const shouldFallbackToDirectUpload = (error: unknown) => {
-  if (!(error instanceof Error)) return false;
-  const message = error.message.toLowerCase();
-  return (
-    message.includes("failed to fetch") ||
-    message.includes("network") ||
-    message.includes("upload service not configured") ||
-    message.includes("503") ||
-    message.includes("404") ||
-    message.includes("upload failed (404)")
-  );
-};
-
-const finishUpload = (url: string) => {
-  if (!isPersistableImageUrl(url)) {
-    throw new Error("Storage вернул некорректный URL.");
-  }
-  return url;
 };
 
 export const uploadCmsImage = async (file: File) => {
@@ -195,33 +116,18 @@ export const uploadCmsImage = async (file: File) => {
   }
 
   if (isLocalCmsSession(session)) {
-    try {
-      return finishUpload(await uploadCmsImageDirect(prepared));
-    } catch (error) {
-      if (error instanceof TypeError && /failed to fetch/i.test(error.message)) {
-        throw new Error(
-          "Не удалось загрузить в Supabase Storage. Выполните repair_cms_images_storage.sql и задайте VITE_SUPABASE_ANON_KEY в .env.local.",
-        );
-      }
-      throw error;
-    }
+    throw new Error("Локальная сессия не может загружать файлы на сервер. Войдите через серверную CMS.");
   }
 
   try {
-    return finishUpload(await uploadCmsImageViaApi(prepared, session.token));
-  } catch (apiError) {
-    if (!shouldFallbackToDirectUpload(apiError)) {
-      throw apiError;
+    const url = await uploadRemoteImage(prepared, session.token);
+    if (!isPersistableImageUrl(url)) {
+      throw new Error("Storage вернул некорректный URL.");
     }
-  }
-
-  try {
-    return finishUpload(await uploadCmsImageDirect(prepared));
+    return url;
   } catch (error) {
-    if (error instanceof TypeError && /failed to fetch/i.test(error.message)) {
-      throw new Error(
-        "Не удалось связаться с Supabase. Проверьте VITE_SUPABASE_ANON_KEY и bucket cms-images.",
-      );
+    if (error instanceof Error) {
+      throw new Error(formatUploadError(0, error.message));
     }
     throw error;
   }
@@ -253,6 +159,10 @@ export const uploadCmsImages = async (files: File[], onProgress?: (done: number,
 };
 
 export const getCmsUploadSessionHint = () => {
-  if (!isSupabaseStorageKeyConfigured()) return SUPABASE_STORAGE_KEY_HINT;
+  const session = loadCmsSession();
+  if (!session) return "Войдите в CMS, чтобы загружать изображения.";
+  if (isLocalCmsSession(session)) {
+    return "Сейчас локальная сессия. Войдите через серверный логин, чтобы загружать на хостинг.";
+  }
   return null;
 };

@@ -58,7 +58,7 @@ const overlaySvg = `
     </linearGradient>
   </defs>
 
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="#0f0f0f" />
+  <!-- No opaque base fill — hero photo must remain visible under gradients -->
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#goldGlow)" />
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#heroOverlay)" />
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#bottomFade)" />

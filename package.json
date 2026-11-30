@@ -10,6 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "og:generate": "node scripts/generate-og-image.mjs",
+    "package:plesk": "node scripts/package-plesk.mjs",
+    "build:plesk": "npm run og:generate && vite build && npm run package:plesk",
     "test": "vitest run",
     "test:watch": "vitest"
   },

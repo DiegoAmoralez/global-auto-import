@@ -1,4 +1,3 @@
-import { supabase } from "@/lib/cms/supabase";
 import { formatDeliveryError } from "./formatDeliveryError";
 import { getConfiguredLeadsEmail, getConfiguredLeadsEmailEnabled, getConfiguredLeadsTelegram, getConfiguredLeadsTelegramEnabled } from "./leadsEmail";
 import { type LeadSubmission } from "./types";
@@ -27,12 +26,7 @@ export class LeadSubmitError extends Error {
 const getSubmitUrl = () => {
   const override = import.meta.env.VITE_LEAD_SUBMIT_URL?.trim();
   if (override) return override;
-  return "/api/submit-lead";
-};
-
-const usesSupabaseEdgeFunction = () => {
-  const url = import.meta.env.VITE_LEAD_SUBMIT_URL?.trim() ?? "";
-  return url.includes(".supabase.co/functions/v1/");
+  return "/api/submit-lead.php";
 };
 
 const enrichSubmission = (submission: LeadSubmission): LeadSubmission => ({
@@ -56,7 +50,12 @@ const parseResponse = (payload: SubmitLeadResponse | null): SubmitLeadOutcome =>
   throw new LeadSubmitError("Не удалось отправить заявку.");
 };
 
-const postToApi = async (submission: LeadSubmission): Promise<SubmitLeadOutcome> => {
+/** Leads → PHP on Plesk (`/api/submit-lead.php`) or override via VITE_LEAD_SUBMIT_URL. */
+export const submitLead = async (submission: LeadSubmission): Promise<SubmitLeadOutcome> => {
+  if (submission.website?.trim()) {
+    throw new LeadSubmitError("Не удалось отправить заявку.");
+  }
+
   const response = await fetch(getSubmitUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -78,56 +77,4 @@ const postToApi = async (submission: LeadSubmission): Promise<SubmitLeadOutcome>
   }
 
   return parseResponse(payload);
-};
-
-const invokeEdgeFunction = async (submission: LeadSubmission): Promise<SubmitLeadOutcome> => {
-  const { data, error } = await supabase.functions.invoke("submit-lead", {
-    body: enrichSubmission(submission),
-  });
-
-  const payload = (data ?? null) as SubmitLeadResponse | null;
-
-  if (payload && (payload.ok === true || payload.ok === false || payload.error)) {
-    return parseResponse(payload);
-  }
-
-  if (error) {
-    throw new LeadSubmitError(formatDeliveryError(error.message || "Edge Function submit-lead недоступна."));
-  }
-
-  return parseResponse(payload);
-};
-
-/** Resend + Telegram: локально /api/submit-lead (Vite), на проде — Edge Function. */
-export const submitLead = async (submission: LeadSubmission): Promise<SubmitLeadOutcome> => {
-  if (submission.website?.trim()) {
-    throw new LeadSubmitError("Не удалось отправить заявку.");
-  }
-
-  if (usesSupabaseEdgeFunction()) {
-    return invokeEdgeFunction(submission);
-  }
-
-  try {
-    return await postToApi(submission);
-  } catch (apiError: unknown) {
-    if (!(apiError instanceof LeadSubmitError)) {
-      throw apiError;
-    }
-
-    const retryable =
-      apiError.message.includes("404") ||
-      apiError.message.includes("Сервис отправки недоступен") ||
-      apiError.message.includes("Failed to fetch");
-
-    if (!retryable) {
-      throw apiError;
-    }
-
-    try {
-      return await invokeEdgeFunction(submission);
-    } catch {
-      throw apiError;
-    }
-  }
 };

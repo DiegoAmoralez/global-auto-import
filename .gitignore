@@ -10,7 +10,10 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-plesk
 *.local
+server/api/config.php
+**/api/config.php
 
 # Editor directories and files
 .vscode/*

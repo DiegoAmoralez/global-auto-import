@@ -1,4 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createRemoteUser,
+  deleteRemoteUser,
+  fetchRemoteContent,
+  fetchRemoteSessionUser,
+  fetchRemoteUsers,
+  loginRemoteUser,
+  logoutRemoteUser,
+  saveRemoteContent,
+} from "./api";
 import { CmsContext, type CmsContextValue } from "./context";
 import {
   authenticateCmsUser,
@@ -15,7 +25,6 @@ import {
   saveCmsSession,
   saveCmsUsers,
 } from "./storage";
-import { createSupabaseUser, deleteSupabaseUser, fetchSupabaseContent, fetchSupabaseSessionUser, fetchSupabaseUsers, loginSupabaseUser, logoutSupabaseUser, saveSupabaseContent } from "./supabase";
 import { type CmsContent, type CmsSaveStatus, type CmsUser, type CreateCmsUserInput } from "./types";
 
 export const CmsProvider = ({ children }: { children: ReactNode }) => {
@@ -32,7 +41,7 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
     const hydrate = async () => {
       let remoteOk = false;
       try {
-        const remoteContent = await fetchSupabaseContent();
+        const remoteContent = await fetchRemoteContent();
         remoteOk = true;
         if (!mounted) return;
 
@@ -50,9 +59,9 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
             setContent(localContent);
             if (session && !isLocalCmsSession(session)) {
               try {
-                await saveSupabaseContent(session, localContent);
+                await saveRemoteContent(session, localContent);
               } catch {
-                /* локальная версия новее — оставляем её в UI */
+                /* keep newer local in UI */
               }
             }
           }
@@ -78,10 +87,10 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
 
       if (session) {
         try {
-          const sessionUser = await fetchSupabaseSessionUser(session);
+          const sessionUser = await fetchRemoteSessionUser(session);
           if (!mounted) return;
           if (sessionUser) {
-            const nextUsers = sessionUser.role === "admin" ? await fetchSupabaseUsers(session) : [sessionUser];
+            const nextUsers = sessionUser.role === "admin" ? await fetchRemoteUsers(session) : [sessionUser];
             if (!mounted) return;
             setUsers(nextUsers);
             saveCmsUsers(nextUsers);
@@ -113,12 +122,12 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
       setContent(normalized);
 
       if (remoteReady && session && !isLocalCmsSession(session)) {
-        await saveSupabaseContent(session, normalized);
+        await saveRemoteContent(session, normalized);
       } else if (remoteReady && session && isLocalCmsSession(session)) {
         setStatus("saved");
         return {
           ok: true,
-          warning: "Сохранено только в браузере. Чтобы изменения попали на сайт, войдите через malukalo (сессия Supabase, не local:).",
+          warning: "Сохранено только в браузере. Войдите через серверную CMS (не local:), чтобы изменения попали на сайт.",
         };
       }
 
@@ -139,7 +148,7 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
 
   const login = useCallback(async (username: string, password: string): Promise<"remote" | "local" | false> => {
     try {
-      const remote = await loginSupabaseUser(username, password);
+      const remote = await loginRemoteUser(username, password);
       if (remote) {
         setSession(remote.session);
         saveCmsSession(remote.session);
@@ -147,7 +156,7 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
         return "remote";
       }
     } catch (error) {
-      console.warn("[CMS] Supabase login failed, falling back to local session:", error);
+      console.warn("[CMS] Remote login failed, falling back to local session:", error);
     }
 
     const localUsers = loadCmsUsers();
@@ -163,7 +172,7 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = useCallback(async () => {
     if (session && !isLocalCmsSession(session)) {
-      await logoutSupabaseUser(session);
+      await logoutRemoteUser(session);
     }
     setSession(null);
     saveCmsSession(null);
@@ -171,8 +180,8 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
 
   const addUser = useCallback(async (input: CreateCmsUserInput) => {
     if (remoteReady) {
-      await createSupabaseUser(session, input);
-      const remoteUsers = await fetchSupabaseUsers(session);
+      await createRemoteUser(session, input);
+      const remoteUsers = await fetchRemoteUsers(session);
       setUsers(remoteUsers);
       saveCmsUsers(remoteUsers);
       return;
@@ -185,7 +194,7 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
   const deleteUser = useCallback(async (userId: string) => {
     const target = users.find((user) => user.id === userId);
     if (!target || target.role === "admin") return;
-    if (remoteReady) await deleteSupabaseUser(session, userId);
+    if (remoteReady) await deleteRemoteUser(session, userId);
     const nextUsers = users.filter((user) => user.id !== userId);
     setUsers(nextUsers);
     saveCmsUsers(nextUsers);
