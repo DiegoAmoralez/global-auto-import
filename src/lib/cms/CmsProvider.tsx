@@ -90,19 +90,31 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
         try {
           const sessionUser = await fetchRemoteSessionUser(session);
           if (!mounted) return;
-          if (sessionUser) {
-            const nextUsers = sessionUser.role === "admin" ? await fetchRemoteUsers(session) : [sessionUser];
-            if (!mounted) return;
-            setUsers(nextUsers);
-            saveCmsUsers(nextUsers);
-          } else {
+          if (!sessionUser) {
+            // Token rejected by session.php — real logout.
             saveCmsSession(null);
             setSession(null);
+          } else if (sessionUser.role === "admin") {
+            // Keep a valid server session even if users.php is briefly broken/empty
+            // (zero-byte deploy artifact previously bounced admins back to login).
+            try {
+              const nextUsers = await fetchRemoteUsers(session);
+              if (!mounted) return;
+              setUsers(nextUsers.length > 0 ? nextUsers : [sessionUser]);
+              saveCmsUsers(nextUsers.length > 0 ? nextUsers : [sessionUser]);
+            } catch {
+              if (!mounted) return;
+              setUsers([sessionUser]);
+              saveCmsUsers([sessionUser]);
+            }
+          } else {
+            setUsers([sessionUser]);
+            saveCmsUsers([sessionUser]);
           }
         } catch {
+          // Network/parse errors must not wipe a stored server session; next hydrate retries.
           if (mounted) {
-            saveCmsSession(null);
-            setSession(null);
+            /* keep session */
           }
         }
       }

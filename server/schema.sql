@@ -6,6 +6,10 @@
 --   telegram_bot_token  — required (from @BotFather)
 --   telegram_chat_id    — optional; if empty, open the bot and press Start (/start)
 -- CMS «Заявки с форм» may store an optional chat_id in siteSettings.leadsTelegram.
+--
+-- DEPLOY GUARD: safe to re-run (CREATE IF NOT EXISTS / ON DUPLICATE KEY for admin).
+-- NEVER DROP, TRUNCATE, or DELETE FROM cms_content on deploy/update — that wipes prod CMS.
+-- First-visit seed is insert-only via api/content.php (INSERT IGNORE); it never overwrites.
 
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';

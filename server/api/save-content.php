@@ -19,6 +19,8 @@ if ($encoded === false) {
     json_error('Не удалось сериализовать content.');
 }
 
+// Intentional overwrite: authenticated admin/editor save only.
+// Public seed lives in content.php and must stay INSERT IGNORE (never UPDATE).
 $stmt = db()->prepare(
     "INSERT INTO cms_content (id, content) VALUES ('main', :content)
      ON DUPLICATE KEY UPDATE content = VALUES(content), updated_at = CURRENT_TIMESTAMP"
