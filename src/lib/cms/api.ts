@@ -75,13 +75,20 @@ export const saveRemoteContent = async (session: CmsSession | null, content: Cms
 export const loginRemoteUser = async (username: string, password: string) => {
   const response = await fetch(endpoint("login.php"), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    cache: "no-store",
+    body: JSON.stringify({
+      username: username.trim(),
+      password: password.trim(),
+    }),
   });
   const payload = await throwIfError(response);
   const session = payload.session as CmsSession | undefined;
   const user = payload.user as CmsUser | undefined;
   if (!session || !user) return null;
+  if (session.token.startsWith("local:")) {
+    throw new Error("Сервер вернул local-сессию — проверьте api/login.php.");
+  }
   return { session, user };
 };
 

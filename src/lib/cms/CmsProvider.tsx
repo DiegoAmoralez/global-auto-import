@@ -5,6 +5,7 @@ import {
   fetchRemoteContent,
   fetchRemoteSessionUser,
   fetchRemoteUsers,
+  isPhpApiConfigured,
   loginRemoteUser,
   logoutRemoteUser,
   saveRemoteContent,
@@ -147,6 +148,7 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
   }, [content, persist]);
 
   const login = useCallback(async (username: string, password: string): Promise<"remote" | "local" | false> => {
+    const phpMode = isPhpApiConfigured();
     try {
       const remote = await loginRemoteUser(username, password);
       if (remote) {
@@ -155,8 +157,20 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
         setUsers((current) => [remote.user, ...current.filter((user) => user.id !== remote.user.id)]);
         return "remote";
       }
+      if (phpMode) {
+        saveCmsSession(null);
+        setSession(null);
+        return false;
+      }
     } catch (error) {
-      console.warn("[CMS] Remote login failed, falling back to local session:", error);
+      console.warn("[CMS] Remote login failed:", error);
+      if (phpMode) {
+        // Do not fall back to local: on HB.BY / PHP — that hides the real API error
+        // and blocks photo uploads while looking like a successful login.
+        saveCmsSession(null);
+        setSession(null);
+        throw error instanceof Error ? error : new Error("Серверный вход не выполнен.");
+      }
     }
 
     const localUsers = loadCmsUsers();

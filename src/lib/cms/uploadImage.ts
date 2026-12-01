@@ -7,11 +7,9 @@ const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
   webp: "image/webp",
   gif: "image/gif",
-  heic: "image/heic",
-  heif: "image/heif",
-  avif: "image/avif",
-  bmp: "image/bmp",
 };
+
+const UNSUPPORTED_IMAGE_EXT = new Set(["heic", "heif", "avif", "bmp", "tiff", "tif"]);
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const COMPRESS_THRESHOLD_BYTES = 2 * 1024 * 1024;
@@ -24,6 +22,21 @@ export const resolveImageContentType = (file: File) => {
 
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   return MIME_BY_EXT[ext] ?? "image/jpeg";
+};
+
+const assertServerSupportedImage = (file: File) => {
+  const type = resolveImageContentType(file).toLowerCase();
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (type.startsWith("image/heic") || type.startsWith("image/heif") || type === "image/avif" || type === "image/bmp") {
+    throw new Error(
+      `«${file.name}»: формат ${type.replace("image/", "").toUpperCase()} сервер не принимает. Сохраните как JPEG или PNG и загрузите снова.`,
+    );
+  }
+  if (UNSUPPORTED_IMAGE_EXT.has(ext)) {
+    throw new Error(
+      `«${file.name}»: расширение .${ext} не поддерживается. Нужны JPEG, PNG, WebP или GIF.`,
+    );
+  }
 };
 
 const canCompressInBrowser = (file: File) => {
@@ -108,6 +121,7 @@ const formatUploadError = (status: number, serverMessage?: string) => {
 };
 
 export const uploadCmsImage = async (file: File) => {
+  assertServerSupportedImage(file);
   const prepared = await prepareImageFileForUpload(file);
   const session = loadCmsSession();
 
@@ -116,13 +130,15 @@ export const uploadCmsImage = async (file: File) => {
   }
 
   if (isLocalCmsSession(session)) {
-    throw new Error("Локальная сессия не может загружать файлы на сервер. Войдите через серверную CMS.");
+    throw new Error(
+      "Сейчас local-сессия (только браузер). Выйдите и войдите снова — нужен серверный вход, иначе фото объявления не попадут на хостинг.",
+    );
   }
 
   try {
     const url = await uploadRemoteImage(prepared, session.token);
     if (!isPersistableImageUrl(url)) {
-      throw new Error("Storage вернул некорректный URL.");
+      throw new Error("API вернул некорректный URL файла.");
     }
     return url;
   } catch (error) {
@@ -162,7 +178,7 @@ export const getCmsUploadSessionHint = () => {
   const session = loadCmsSession();
   if (!session) return "Войдите в CMS, чтобы загружать изображения.";
   if (isLocalCmsSession(session)) {
-    return "Сейчас локальная сессия. Войдите через серверный логин, чтобы загружать на хостинг.";
+    return "Активна local-сессия: новое объявление сохранится только в этом браузере, фото на сервер не загрузятся. Выйдите и войдите снова (серверный вход).";
   }
   return null;
 };
