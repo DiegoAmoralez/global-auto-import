@@ -17,7 +17,7 @@ const SEEN_VERSION_KEY = "pkmotors.cms.adminSeenVersion";
 
 /** Current shipped admin release — update changelog here on each deploy. */
 export const ADMIN_RELEASE: AdminReleaseNotes = {
-  version: "2026.12.01-pkm10-13",
+  version: "2026.12.01-pkm5-9",
   dateLabel: "1 декабря 2026",
   title: "Обновление CMS",
   changes: [
@@ -25,6 +25,7 @@ export const ADMIN_RELEASE: AdminReleaseNotes = {
     "Контент сайта: «Сохранить» с попапом было→стало; Отмена возвращает черновик.",
     "Заявки: Telegram через bot token в config.php (chat_id необязателен).",
     "Шапка: читаемый контраст на светлых страницах (чёрный текст на белой панели).",
+    "Футер: юридические реквизиты ООО «Проверенные автомобили» (CMS «Футер»).",
   ],
 };
 
