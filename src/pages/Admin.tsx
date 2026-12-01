@@ -1281,6 +1281,16 @@ const ContentEditor = ({
               <Field label="Вводный текст в подвале">
                 <textarea disabled={disabled} value={content.siteSettings.footerIntro} onChange={(e) => updateSiteSettings("footerIntro", e.target.value)} className={textareaClass} />
               </Field>
+              <Field label="Юридические реквизиты (подвал)">
+                <textarea
+                  disabled={disabled}
+                  value={content.siteSettings.footerLegalRequisites}
+                  onChange={(e) => updateSiteSettings("footerLegalRequisites", e.target.value)}
+                  placeholder="ООО «…» — УНП …; юр. адрес: …"
+                  className={`${textareaClass} min-h-[120px]`}
+                />
+                <p className="mt-2 text-xs text-muted-foreground">Показывается над строкой ©. Пустое поле скрывает блок. Переносы строк сохраняются.</p>
+              </Field>
               <div className="rounded-2xl border border-border bg-card p-4">
                 <div className="mb-3 text-sm font-semibold">Ссылки в нижней полосе</div>
                 <div className="space-y-3">

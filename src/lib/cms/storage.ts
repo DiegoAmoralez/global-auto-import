@@ -96,6 +96,7 @@ export const normalizeCmsContent = (content: Partial<CmsContent>): CmsContent =>
         [legacyFooterIntro, previousFooterIntro, userRequestedFooterIntro].includes(content.siteSettings?.footerIntro ?? "")
           ? seed.siteSettings.footerIntro
           : (content.siteSettings?.footerIntro ?? seed.siteSettings.footerIntro),
+      footerLegalRequisites: content.siteSettings?.footerLegalRequisites ?? seed.siteSettings.footerLegalRequisites,
       legalLinks:
         content.siteSettings?.legalLinks && content.siteSettings.legalLinks.length > 0
           ? content.siteSettings.legalLinks.map((link) => ({
