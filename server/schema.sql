@@ -1,5 +1,9 @@
 -- PKMOTORS CMS + leads for HB.BY Plesk (MySQL 8 / MariaDB 10.5+)
 -- Import via Plesk → Databases → phpMyAdmin / Import
+--
+-- DEPLOY GUARD: safe to re-run (CREATE IF NOT EXISTS / ON DUPLICATE KEY for admin).
+-- NEVER DROP, TRUNCATE, or DELETE FROM cms_content on deploy/update — that wipes prod CMS.
+-- First-visit seed is insert-only via api/content.php (INSERT IGNORE); it never overwrites.
 
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';

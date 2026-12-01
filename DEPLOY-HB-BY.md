@@ -29,7 +29,7 @@ Upload **everything inside** `dist-plesk/` into the domain’s `httpdocs/` (FTP,
 
 1. **PHP** — Domains → PHP Settings → **8.2+**. Enable `pdo_mysql`, `json`, `mbstring`, `curl`.
 2. **Database** — Databases → Add database + user. Note host (often `localhost`), name, user, password.
-3. **Import schema** — phpMyAdmin → Import → `schema.sql` from the package (or repo `server/schema.sql`).
+3. **Import schema** — phpMyAdmin → Import → `schema.sql` from the package (or repo `server/schema.sql`). **Once on a fresh DB only.** Re-import is idempotent for table/admin create, but **never** `DROP`/`TRUNCATE`/`DELETE` `cms_content` — that wipes live CMS JSON. Seed on first site visit is insert-only (`INSERT IGNORE`); it will not overwrite existing rows.
 4. **Upload files** — Put `dist-plesk/*` into `httpdocs`. Do not nest an extra folder.
 5. **Config** — Copy `httpdocs/api/config.example.php` → `httpdocs/api/config.php`. Fill:
    - `db.*` credentials  
@@ -63,6 +63,8 @@ Keep `api/config.php` **outside git** (already gitignored pattern `*.local` / do
 1. Build `dist-plesk` locally.  
 2. Upload overwriting assets + `index.html` + `api/*.php` (except `config.php`).  
 3. Never delete `uploads/` or `config.php` when updating.
+4. Never touch MySQL `cms_content` during SPA/API updates. Deploys must not reseed or replace that row. Authenticated CMS save (`save-content.php`) is the only intentional overwrite path.
+5. When rolling out the CMS seed guard, upload **`api/content.php` before** the new SPA bundle so older clients that still POST seed hit insert-only server behavior.
 
 ## Rollback
 

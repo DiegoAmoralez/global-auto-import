@@ -48,15 +48,18 @@ export const fetchRemoteContent = async (): Promise<CmsContent | null> => {
   const response = await fetch(endpoint("content.php"), { method: "GET" });
   const payload = await throwIfError(response);
   let content = (payload.content as Partial<CmsContent> | null) ?? null;
+  const rowExists = payload.exists === true;
 
-  if (!content) {
+  // Only attempt first-install seed when the DB has no cms_content row.
+  // Server seed is INSERT IGNORE (never UPDATE) so concurrent boots cannot wipe prod.
+  if (!content && !rowExists) {
     const seedResponse = await fetch(endpoint("content.php"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: seedContent }),
     });
     const seeded = await throwIfError(seedResponse);
-    content = (seeded.content as Partial<CmsContent> | null) ?? seedContent;
+    content = (seeded.content as Partial<CmsContent> | null) ?? (seeded.exists === true ? null : seedContent);
   }
 
   return content ? normalizeCmsContent(content) : null;
