@@ -17,14 +17,13 @@ const SEEN_VERSION_KEY = "pkmotors.cms.adminSeenVersion";
 
 /** Current shipped admin release — update changelog here on each deploy. */
 export const ADMIN_RELEASE: AdminReleaseNotes = {
-  version: "2026.12.01-pkm6-login",
+  version: "2026.12.01-pkm6-published",
   dateLabel: "1 декабря 2026",
   title: "Обновление CMS",
   changes: [
-    "Серверный вход: на хостинге больше нет тихого fallback в local: — если /api/login.php не принял логин, увидите реальную ошибку.",
-    "Логин/пароль обрезаются от пробелов (раньше пробел в пароле давал 401 на сервере и local: в браузере).",
-    "Фото объявлений: JPEG/PNG/WebP/GIF на сервер через /api/upload-image.php; HEIC не принимается.",
-    "После входа сессия должна быть без префикса local: — тогда фото и объявления пишутся в БД/uploads.",
+    "Новые объявления по умолчанию с галочкой «Показывать на сайте» — иначе каталог их скрывает (published=false).",
+    "Галочка публикации есть и для «Примеры авто», и для «Авто в наличии»; при сохранении черновика — явное предупреждение.",
+    "Серверный вход без тихого local:; фото — JPEG/PNG/WebP/GIF в /uploads/cms.",
   ],
 };
 

@@ -140,7 +140,8 @@ const createCar = (sortOrder: number, prefix = "car"): CarListing => ({
   image: "",
   images: [],
   delivery: "",
-  published: false,
+  /** Public pages filter published===true; default on so new ads appear on the site. */
+  published: true,
   featured: false,
   booked: false,
   sortOrder,
@@ -366,9 +367,15 @@ const Admin = () => {
     setCarEditorOpen(false);
     setCarEditorDraft(null);
     setCarEditorPhotoPreview("");
+    const visibilityHint = sanitized.published
+      ? carEditorTarget === "inventory"
+        ? "Объявление видно в разделе «Авто в наличии»."
+        : "Объявление видно в каталоге примеров."
+      : "Сохранено как черновик — на сайте не появится, пока не включите «Показывать на сайте».";
     toast({
       title: carEditorIsNew ? "Авто добавлено" : "Изменения сохранены",
-      description: result.warning,
+      description: result.warning ? `${visibilityHint} ${result.warning}` : visibilityHint,
+      variant: sanitized.published ? "default" : "destructive",
     });
   };
 
@@ -832,20 +839,21 @@ const CarEditorModal = ({
             </Field>
           ) : null}
           <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
+            <input disabled={!canEdit} type="checkbox" checked={draft.published} onChange={(e) => onDraftChange("published", e.target.checked)} />
+            Показывать на сайте
+            {!draft.published ? (
+              <span className="font-normal text-amber-700 dark:text-amber-300">(черновик — на сайте не видно)</span>
+            ) : null}
+          </label>
+          <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
             <input disabled={!canEdit} type="checkbox" checked={draft.featured} onChange={(e) => onDraftChange("featured", e.target.checked)} />
             Выделить на сайте
           </label>
           {target === "inventory" ? (
-            <>
-              <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
-                <input disabled={!canEdit} type="checkbox" checked={draft.published} onChange={(e) => onDraftChange("published", e.target.checked)} />
-                Показывать на сайте
-              </label>
-              <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
-                <input disabled={!canEdit} type="checkbox" checked={draft.booked} onChange={(e) => onDraftChange("booked", e.target.checked)} />
-                Забронировано
-              </label>
-            </>
+            <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
+              <input disabled={!canEdit} type="checkbox" checked={draft.booked} onChange={(e) => onDraftChange("booked", e.target.checked)} />
+              Забронировано
+            </label>
           ) : null}
         </div>
 
