@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { uploadCmsImages, getCmsUploadSessionHint } from "@/lib/cms/uploadImage";
+import { ADMIN_RELEASE, markAdminVersionSeen, shouldShowAdminReleaseNotes } from "@/lib/cms/adminUpdates";
 import { sanitizeCarListingImages } from "@/lib/cms/storage";
 import { useCms } from "@/lib/cms/useCms";
 import { createDefaultCalculatorSettings, resolveCalculatorCountrySettings } from "@/lib/calculator/countrySettings";
@@ -152,6 +153,8 @@ const isImageFile = (file: File) =>
 
 const filterImageFiles = (files: File[]) => files.filter(isImageFile);
 
+const SERVER_IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif";
+
 type CarEditorTarget = "cars" | "inventory";
 
 const Admin = () => {
@@ -168,9 +171,23 @@ const Admin = () => {
   const [uploadingCarPhoto, setUploadingCarPhoto] = useState(false);
   const [carPhotoUploadProgress, setCarPhotoUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [accountForm, setAccountForm] = useState<CreateCmsUserInput>({ name: "", username: "", password: "", role: "editor" });
+  const [releaseNotesOpen, setReleaseNotesOpen] = useState(false);
   const sortedCars = useMemo(() => [...content.cars].sort((a, b) => a.sortOrder - b.sortOrder), [content.cars]);
   const sortedInventoryCars = useMemo(() => [...content.inventoryCars].sort((a, b) => a.sortOrder - b.sortOrder), [content.inventoryCars]);
-  const uploadSessionHint = useMemo(() => getCmsUploadSessionHint(), [isAuthenticated]);
+  const uploadSessionHint = useMemo(() => getCmsUploadSessionHint(), [isAuthenticated, currentUser?.id]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setReleaseNotesOpen(false);
+      return;
+    }
+    setReleaseNotesOpen(shouldShowAdminReleaseNotes());
+  }, [isAuthenticated]);
+
+  const handleDismissReleaseNotes = () => {
+    markAdminVersionSeen(ADMIN_RELEASE.version);
+    setReleaseNotesOpen(false);
+  };
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -181,11 +198,16 @@ const Admin = () => {
     }
     if (result === "local") {
       toast({
-        title: "Вход локальный",
-        description: "Supabase не принял сессию — фото можно грузить напрямую, но карточки сохранятся только в этом браузере. Для прода выполните SQL malukalo и войдите снова.",
+        title: "Вход локальный (local:)",
+        description:
+          "Серверный API не принял логин. Новые объявления и фото останутся только в этом браузере. Проверьте api/config.php и БД, затем выйдите и войдите снова.",
+        variant: "destructive",
       });
     } else {
-      toast({ title: "Вход выполнен", description: "Сессия Supabase активна — изменения синхронизируются с сервером." });
+      toast({
+        title: "Вход выполнен",
+        description: "Серверная сессия активна — фото объявлений уходят в /uploads/cms, карточки сохраняются в БД.",
+      });
     }
     setLoginPassword("");
   };
@@ -222,7 +244,7 @@ const Admin = () => {
     if (!carEditorDraft || files.length === 0) return;
     const imageFiles = filterImageFiles(files);
     if (imageFiles.length === 0) {
-      toast({ title: "Нужны изображения", description: "Выберите файлы JPG, PNG, WebP или HEIC.", variant: "destructive" });
+      toast({ title: "Нужны изображения", description: "Выберите файлы JPEG, PNG, WebP или GIF (не HEIC).", variant: "destructive" });
       return;
     }
 
@@ -264,7 +286,7 @@ const Admin = () => {
       const description =
         error && typeof error === "object" && "message" in error && typeof (error as { message: unknown }).message === "string"
           ? (error as { message: string }).message
-          : "Убедитесь, что в проекте есть публичный bucket «cms-images», применены миграции Storage и тип файла JPEG/PNG/WebP/HEIC.";
+          : "Проверьте серверный вход (не local:), формат JPEG/PNG/WebP/GIF и права на uploads/cms.";
       toast({ title: "Фото не загружено", description, variant: "destructive" });
     } finally {
       setUploadingCarPhoto(false);
@@ -295,7 +317,17 @@ const Admin = () => {
     if (savedPhotos.length === 0 && carEditorPhotoPreview.startsWith("blob:")) {
       toast({
         title: "Фото не загружены на сервер",
-        description: "В интерфейсе показан предпросмотр, но файлы не попали в Storage. Повторите загрузку и дождитесь сообщения «Фото загружены».",
+        description:
+          "Виден только предпросмотр в браузере. Дождитесь «Фото загружены» или выйдите из local-сессии и войдите на сервер, затем загрузите JPEG/PNG снова.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (savedPhotos.length === 0) {
+      toast({
+        title: "Добавьте фото",
+        description: "У нового объявления нужно хотя бы одно фото, загруженное на сервер.",
         variant: "destructive",
       });
       return;
@@ -313,7 +345,7 @@ const Admin = () => {
     if (!result.ok) {
       toast({
         title: "Не сохранено",
-        description: result.error ?? "Не удалось сохранить в CMS. Проверьте SUPABASE_SERVICE_ROLE_KEY на Vercel.",
+        description: result.error ?? "Не удалось сохранить в CMS. Проверьте серверную сессию и api/save-content.php.",
         variant: "destructive",
       });
       return;
@@ -383,11 +415,46 @@ const Admin = () => {
 
   return (
     <main className="min-h-screen bg-background px-4 py-6 text-foreground lg:px-8">
+      <Dialog
+        open={releaseNotesOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleDismissReleaseNotes();
+            return;
+          }
+          setReleaseNotesOpen(true);
+        }}
+      >
+        <DialogContent className="max-w-lg rounded-3xl sm:rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>{ADMIN_RELEASE.title}</DialogTitle>
+            <DialogDescription>
+              Версия <span className="font-mono text-foreground">{ADMIN_RELEASE.version}</span>
+              {" · "}
+              {ADMIN_RELEASE.dateLabel}
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+            {ADMIN_RELEASE.changes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Это окно больше не появится, пока не выйдет следующая версия CMS.
+          </p>
+          <DialogFooter>
+            <Button type="button" onClick={handleDismissReleaseNotes}>
+              Понятно
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <div className="mx-auto max-w-7xl">
         <header className="rounded-3xl border border-border bg-card p-6 shadow-card">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
-              <p className="text-xs uppercase tracking-[0.28em] text-accent">Local CMS</p>
+              <p className="text-xs uppercase tracking-[0.28em] text-accent">CMS · {ADMIN_RELEASE.version}</p>
               <h1 className="mt-3 text-3xl font-bold lg:text-5xl">PKMOTORS CMS</h1>
               <AnimatedLink
                 to="/"
@@ -853,7 +920,7 @@ const MultiPhotoUploadZone = ({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,image/*"
+        accept={SERVER_IMAGE_ACCEPT}
         multiple
         hidden
         disabled={disabled || uploading}
