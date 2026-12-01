@@ -17,13 +17,13 @@ const SEEN_VERSION_KEY = "pkmotors.cms.adminSeenVersion";
 
 /** Current shipped admin release — update changelog here on each deploy. */
 export const ADMIN_RELEASE: AdminReleaseNotes = {
-  version: "2026.12.01-pkm6-published",
+  version: "2026.12.01-pkm-live",
   dateLabel: "1 декабря 2026",
-  title: "Обновление CMS",
+  title: "Обновление сайта и CMS",
   changes: [
-    "Новые объявления по умолчанию с галочкой «Показывать на сайте» — иначе каталог их скрывает (published=false).",
-    "Галочка публикации есть и для «Примеры авто», и для «Авто в наличии»; при сохранении черновика — явное предупреждение.",
-    "Серверный вход без тихого local:; фото — JPEG/PNG/WebP/GIF в /uploads/cms.",
+    "Главная (homepage v2): новый hero, шапка и блок преимуществ по актуальному макету; логотип прежний.",
+    "Объявления: по умолчанию «Показывать на сайте»; черновик на публичном каталоге не виден.",
+    "Серверный вход без тихого local:; фото объявлений — JPEG/PNG/WebP/GIF в /uploads/cms.",
   ],
 };
 
