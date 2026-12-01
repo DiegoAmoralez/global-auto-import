@@ -9,6 +9,7 @@ export const Footer = () => {
   const brand = siteSettings.brandName.replace(/\s+/g, " ").trim() || "PKMOTORS";
   const brandUpper = brand.toUpperCase();
   const legal = [...siteSettings.legalLinks].filter((l) => l.visible).sort((a, b) => a.sortOrder - b.sortOrder);
+  const legalRequisites = siteSettings.footerLegalRequisites?.trim() ?? "";
 
   return (
     <footer className="bg-black pb-8 pt-10 text-on-dark">
@@ -61,7 +62,19 @@ export const Footer = () => {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-xs text-on-dark/45">
+        {legalRequisites ? (
+          <div className="mt-8 border-t border-white/10 pt-5">
+            <p className="max-w-4xl whitespace-pre-line text-[11px] leading-relaxed text-on-dark/55 sm:text-xs">
+              {legalRequisites}
+            </p>
+          </div>
+        ) : null}
+
+        <div
+          className={`flex flex-wrap items-center justify-between gap-4 text-xs text-on-dark/45 ${
+            legalRequisites ? "mt-5 pt-0" : "mt-8 border-t border-white/10 pt-5"
+          }`}
+        >
           <div>
             © {new Date().getFullYear()} {brand}. Все права защищены.
           </div>
