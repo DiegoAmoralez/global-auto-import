@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { ChevronDown, Menu, X, Phone, Send } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, X, Phone, Send } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
 import logo from "@/assets/logo.jpg";
@@ -93,13 +93,23 @@ export const Header = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const onDarkHero = !scrolled;
+  const brandTextClass = onDarkHero ? "text-white" : "text-foreground";
+  const muteTextClass = onDarkHero ? "text-white/70" : "text-muted-foreground";
+  const navLinkClass = onDarkHero
+    ? "rounded-full px-3 py-2 text-sm font-semibold text-white/92 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+    : "rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground";
+  const iconBtnClass = onDarkHero
+    ? "text-white hover:bg-white/10"
+    : "text-foreground hover:bg-secondary/80";
+
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-[padding] duration-300">
       <div
-        className={`container flex h-14 items-center justify-between rounded-2xl border backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300 lg:h-16 ${
+        className={`container flex h-14 items-center justify-between gap-2 rounded-2xl border backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300 lg:h-16 ${
           scrolled
             ? "border-border/80 bg-background/95 shadow-card"
-            : "border-white/10 bg-surface-dark/92 shadow-elevated md:border-white/70 md:bg-background/90 md:shadow-soft"
+            : "border-white/12 bg-[#121212]/78 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.75)]"
         }`}
       >
         <AnimatedLink
@@ -110,30 +120,15 @@ export const Header = () => {
         >
           <img src={logo} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover" aria-hidden />
           <div className="min-w-0 leading-tight">
-            <div
-              className={`truncate text-sm font-bold tracking-wide ${
-                scrolled ? "text-foreground" : "text-on-dark md:text-foreground"
-              }`}
-            >
-              {brandName}
-            </div>
-            <div
-              className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${
-                scrolled ? "text-muted-foreground" : "text-on-dark/70 md:text-muted-foreground"
-              }`}
-            >
-              Пригон авто
-            </div>
+            <div className={`truncate text-sm font-bold tracking-wide ${brandTextClass}`}>{brandName}</div>
+            <div className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${muteTextClass}`}>Пригон авто</div>
           </div>
         </AnimatedLink>
 
-        <nav className="hidden items-center gap-2 xl:flex">
+        <nav className="hidden items-center gap-1 xl:flex">
           {regionNavItems.length > 0 && (
             <div className="group relative">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground"
-              >
+              <button type="button" className={`inline-flex items-center gap-1 ${navLinkClass}`}>
                 Направления <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" aria-hidden />
               </button>
               <div className="invisible absolute left-0 top-full z-50 min-w-52 translate-y-2 rounded-2xl border border-border bg-card p-2 opacity-0 shadow-elevated ring-1 ring-black/10 transition-all duration-200 ease-out group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100">
@@ -153,20 +148,32 @@ export const Header = () => {
           )}
           {mainNavItems.map((n) =>
             n.href.startsWith("/") ? (
-              <AnimatedLink key={n.href} to={n.href} className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">{n.label}</AnimatedLink>
+              <AnimatedLink key={n.href} to={n.href} className={navLinkClass}>
+                {n.label}
+              </AnimatedLink>
             ) : (
-              <a key={n.href} href={n.href} onClick={(event) => { event.preventDefault(); handleHashClick(n.href); }} className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-foreground">{n.label}</a>
+              <a
+                key={n.href}
+                href={n.href}
+                onClick={(event) => {
+                  event.preventDefault();
+                  handleHashClick(n.href);
+                }}
+                className={navLinkClass}
+              >
+                {n.label}
+              </a>
             ),
           )}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
-          <div className="hidden flex-col items-end gap-1 text-right 2xl:flex">
+        <div className="hidden items-center gap-3 lg:flex">
+          <div className="hidden flex-col items-end gap-0.5 text-right xl:flex">
             <a
               href={content.siteSettings.phoneHref}
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground"
+              className={`inline-flex items-center gap-2 text-sm transition-colors duration-200 ${muteTextClass} hover:text-accent`}
             >
-              <Phone className="h-4 w-4 shrink-0" aria-hidden />
+              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {content.siteSettings.phone}
             </a>
             {headerTelegramHref ? (
@@ -174,16 +181,19 @@ export const Header = () => {
                 href={headerTelegramHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors duration-200 hover:text-foreground"
+                className={`inline-flex items-center gap-2 text-xs transition-colors duration-200 ${muteTextClass} hover:text-accent`}
               >
-                <Send className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden />
+                <Send className="h-3 w-3 shrink-0 opacity-80" aria-hidden />
                 {headerTelegramLabel}
               </a>
             ) : null}
           </div>
-          <Button asChild variant="hero" size="sm">
+          <Button asChild variant="hero" size="sm" className="h-10 gap-1.5 px-4 text-[0.82rem]">
             {isRouterLinkTarget(headerCtaHref) ? (
-              <AnimatedLink to={headerCtaHref}>{headerCta.label}</AnimatedLink>
+              <AnimatedLink to={headerCtaHref}>
+                {headerCta.label}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </AnimatedLink>
             ) : (
               <a
                 href={headerCtaHref}
@@ -194,6 +204,7 @@ export const Header = () => {
                 }}
               >
                 {headerCta.label}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </a>
             )}
           </Button>
@@ -201,7 +212,7 @@ export const Header = () => {
 
         <a
           href={content.siteSettings.phoneHref}
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-transparent transition-all duration-200 hover:border-border hover:bg-secondary/80 active:scale-[0.98] md:hidden ${scrolled ? "text-foreground" : "text-on-dark"}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-transparent transition-all duration-200 active:scale-[0.98] lg:hidden ${iconBtnClass}`}
           aria-label={`Позвонить: ${content.siteSettings.phone}`}
         >
           <Phone className="h-5 w-5" aria-hidden />
@@ -209,7 +220,7 @@ export const Header = () => {
 
         <button
           onClick={() => setOpen((v) => !v)}
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 hover:bg-secondary/80 active:scale-[0.98] xl:hidden ${scrolled ? "text-foreground" : "text-on-dark md:text-foreground"}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 active:scale-[0.98] xl:hidden ${iconBtnClass}`}
           aria-label={open ? "Закрыть меню" : "Открыть меню"}
           aria-expanded={open}
         >
@@ -270,6 +281,7 @@ export const Header = () => {
               {isRouterLinkTarget(headerCtaHref) ? (
                 <AnimatedLink to={headerCtaHref} onClick={() => setOpen(false)}>
                   {headerCta.label}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
                 </AnimatedLink>
               ) : (
                 <a
@@ -282,6 +294,7 @@ export const Header = () => {
                   }}
                 >
                   {headerCta.label}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
                 </a>
               )}
             </Button>
