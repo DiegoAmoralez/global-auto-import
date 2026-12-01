@@ -1,41 +1,64 @@
 import { motion } from "framer-motion";
-import { TrendingDown, ShieldCheck, Globe2, Calculator, LifeBuoy, Camera } from "lucide-react";
+import { BadgeCheck, Coins, Zap } from "lucide-react";
+import benefitsBackground from "@/assets/benefits-background.png";
 import { MobileCardSlider } from "@/components/site/MobileCardSlider";
 
 const items = [
-  { icon: TrendingDown, title: "Цена ниже рынка", desc: "Прямой выкуп с аукционов и площадок без посредников." },
-  { icon: ShieldCheck, title: "Проверенные автомобили", desc: "История, документы, фото и видео осмотр до покупки." },
-  { icon: Globe2, title: "5 направлений импорта", desc: "Корея, Китай, США, Европа и ОАЭ: подбираем новые авто и машины с пробегом." },
-  { icon: Calculator, title: "Полный расчет до покупки", desc: "Вы знаете итоговую цену под ключ заранее." },
-  { icon: LifeBuoy, title: "Поддержка на каждом этапе", desc: "Менеджер сопровождает от заявки до выдачи." },
-  { icon: Camera, title: "Фото/видео отчет", desc: "Реальные материалы с площадки перед выкупом." },
+  {
+    icon: Coins,
+    title: "Честная цена",
+    desc: "Фиксируем полную стоимость до выкупа без скрытых платежей",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Надежные авто",
+    desc: "Тщательная проверка истории, состояния и юридической чистоты",
+  },
+  {
+    icon: Zap,
+    title: "Сервис под ключ",
+    desc: "От подбора и выкупа до доставки, оформления и выдачи авто",
+  },
 ];
 
 export const Benefits = () => (
-  <section className="bg-background py-10 sm:py-12 lg:py-16">
-    <div className="container">
-      <div className="mb-6 max-w-3xl sm:mb-8">
-        <div className="mb-3 text-xs uppercase tracking-[0.3em] text-accent sm:mb-4">Почему PKMOTORS</div>
-        <h2 className="text-balance text-2xl font-bold sm:text-3xl lg:text-5xl">
+  <section className="relative overflow-hidden bg-[#F7F6F5] py-11 sm:py-12 lg:py-14">
+    <img
+      src={benefitsBackground}
+      alt=""
+      aria-hidden
+      loading="lazy"
+      decoding="async"
+      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.35]"
+    />
+    <div className="pointer-events-none absolute inset-0 bg-[#F7F6F5]/72" aria-hidden />
+
+    <div className="relative z-10 mx-auto w-full max-w-[1352px] px-4 sm:px-8 lg:px-[74px]">
+      <div className="mb-8 max-w-3xl sm:mb-10">
+        <div className="mb-3 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#6B6B6B] sm:mb-4 sm:text-xs">
+          <span className="h-px w-8 bg-accent sm:w-10" aria-hidden />
+          Почему PKMOTORS
+        </div>
+        <h2 className="max-w-[18ch] text-balance text-[1.75rem] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#111111] sm:max-w-none sm:text-4xl lg:text-[3.15rem]">
           Преимущества, которые видно по цене и сервису
         </h2>
       </div>
 
-      <MobileCardSlider desktopClassName="gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <MobileCardSlider desktopClassName="gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" breakpoint="md">
         {items.map((it, i) => (
           <motion.div
             key={it.title}
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.5, delay: i * 0.06 }}
-            className="group relative h-full rounded-3xl border border-border bg-card p-5 transition-all duration-200 ease-out hover:border-accent/50 hover:shadow-card sm:p-7"
+            transition={{ duration: 0.4, delay: i * 0.05, ease: "easeOut" }}
+            className="group h-full rounded-2xl border border-black/[0.06] bg-[#FAFAFA] p-6 transition-transform duration-200 ease-out hover:-translate-y-1 sm:p-7"
           >
-            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-accent/10 text-accent transition-all duration-200 ease-out group-hover:bg-gradient-gold group-hover:text-accent-foreground sm:mb-5 sm:h-12 sm:w-12">
-              <it.icon className="h-5 w-5 sm:h-6 sm:w-6" />
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#F4E7C8] text-accent transition-colors duration-200 ease-out group-hover:bg-gradient-gold group-hover:text-accent-foreground">
+              <it.icon className="h-6 w-6" aria-hidden />
             </div>
-            <h3 className="mb-2 text-lg font-bold sm:text-xl">{it.title}</h3>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">{it.desc}</p>
+            <h3 className="mb-2 text-xl font-bold text-[#111111]">{it.title}</h3>
+            <p className="text-[0.95rem] leading-relaxed text-[#6F6F6F]">{it.desc}</p>
           </motion.div>
         ))}
       </MobileCardSlider>
