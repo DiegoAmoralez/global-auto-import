@@ -2,7 +2,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { ArrowRight, ChevronDown, Menu, Phone, Send, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatedLink } from "@/components/site/AnimatedLink";
-import logoMark from "@/assets/logo-p.png";
+import logo from "@/assets/logo.jpg";
 import { Button } from "@/components/ui/button";
 import { useCms } from "@/lib/cms/useCms";
 import { appHref, isRouterLinkTarget } from "@/lib/routes";
@@ -132,11 +132,11 @@ export const Header = () => {
           className="flex min-w-0 items-center gap-2.5 rounded-xl outline-none transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <img
-            src={logoMark}
+            src={logo}
             alt=""
-            className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
-            width={49}
-            height={46}
+            className="h-9 w-9 shrink-0 rounded-xl object-cover sm:h-10 sm:w-10"
+            width={640}
+            height={640}
             aria-hidden
           />
           <div className="min-w-0 leading-tight">
