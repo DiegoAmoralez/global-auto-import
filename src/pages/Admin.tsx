@@ -14,7 +14,13 @@ import { createDefaultCalculatorSettings, resolveCalculatorCountrySettings } fro
 import { COUNTRY_ID_TO_LABEL } from "@/lib/calculator/sourceCountries";
 import { CALCULATOR_CURRENCIES, formatUsdRate } from "@/lib/currency/exchangeRates";
 import { useExchangeRates } from "@/lib/currency/useExchangeRates";
-import { type CalculatorCountrySettings, type CalculatorSettings, type CarCondition, type CarCountry, type CarListing, type CmsRole, type CreateCmsUserInput, type DriveType, type EngineType, type ImportCountry, type RegionBenefit } from "@/lib/cms/types";
+import {
+  applySiteContentSlice,
+  buildCmsContentDiff,
+  isSiteContentDirty,
+  pickSiteContentSlice,
+} from "@/lib/cms/contentDiff";
+import { type CalculatorCountrySettings, type CalculatorSettings, type CarCondition, type CarCountry, type CarListing, type CmsContent, type CmsRole, type CreateCmsUserInput, type DriveType, type EngineType, type ImportCountry, type RegionBenefit } from "@/lib/cms/types";
 import { getCarPreviewImage } from "@/lib/cms/carListingUi";
 
 const countries: CarCountry[] = ["Корея", "Китай", "США", "Европа", "ОАЭ"];
@@ -494,8 +500,8 @@ const Admin = () => {
             {activeTab === "content" && (
               <ContentEditor
                 disabled={!canAdmin}
-                content={content}
-                onUpdate={updateContent}
+                savedContent={content}
+                onSave={async (nextContent) => updateContent(() => nextContent)}
               />
             )}
             {activeTab === "accounts" && <Accounts users={users} currentUserId={currentUser?.id ?? ""} form={accountForm} setForm={setAccountForm} onSubmit={handleCreateAccount} onDelete={deleteUser} />}
@@ -941,16 +947,34 @@ const PhotoGallery = ({
 
 const ContentEditor = ({
   disabled,
-  content,
-  onUpdate,
+  savedContent,
+  onSave,
 }: {
   disabled: boolean;
-  content: ReturnType<typeof useCms>["content"];
-  onUpdate: ReturnType<typeof useCms>["updateContent"];
+  savedContent: CmsContent;
+  onSave: (nextContent: CmsContent) => Promise<{ ok: boolean; error?: string; warning?: string }>;
 }) => {
   const { toast } = useToast();
   const { data: exchangeRates } = useExchangeRates();
   const [calculatorCountryId, setCalculatorCountryId] = useState<ImportCountry["id"]>("korea");
+  const [draft, setDraft] = useState<CmsContent>(() => savedContent);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const dirty = useMemo(() => isSiteContentDirty(savedContent, draft), [savedContent, draft]);
+  const changes = useMemo(() => buildCmsContentDiff(savedContent, draft), [savedContent, draft]);
+
+  useEffect(() => {
+    if (!dirty) {
+      setDraft(savedContent);
+    }
+  }, [savedContent, dirty]);
+
+  const content = draft;
+
+  const onUpdate = (updater: (current: CmsContent) => CmsContent) => {
+    setDraft((current) => updater(current));
+  };
 
   const calculatorCountry =
     content.countries.find((item) => item.id === calculatorCountryId) ?? content.countries[0];
@@ -980,6 +1004,50 @@ const ContentEditor = ({
         [field]: value,
       },
     }));
+  };
+
+  const handleOpenSaveConfirm = () => {
+    if (disabled || !dirty) return;
+    if (changes.length === 0) {
+      toast({ title: "Нет изменений для сохранения" });
+      return;
+    }
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmSave = async () => {
+    setSaving(true);
+    try {
+      const nextContent = applySiteContentSlice(savedContent, pickSiteContentSlice(draft));
+      const result = await onSave(nextContent);
+      if (!result.ok) {
+        toast({
+          title: "Не удалось сохранить",
+          description: result.error ?? "Проверьте соединение и права доступа.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setDraft(nextContent);
+      setConfirmOpen(false);
+      toast({
+        title: "Контент сохранён",
+        description: result.warning ?? `Изменений: ${changes.length}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Не удалось сохранить",
+        description: error instanceof Error ? error.message : "Попробуйте ещё раз.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDiscard = () => {
+    setDraft(savedContent);
+    setConfirmOpen(false);
   };
 
   const globalCalc = content.calculator ?? createDefaultCalculatorSettings();
@@ -1023,12 +1091,30 @@ const ContentEditor = ({
 
   return (
     <div>
-      <div className="mb-5">
-        <h2 className="text-2xl font-bold">Контент сайта</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Редактируйте ключевые данные сайта через поля. Изменения сохраняются сразу в CMS.
-        </p>
+      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Контент сайта</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Редактируйте ключевые данные сайта. Кнопка «Сохранить» появляется после изменений; перед записью покажем сводку.
+          </p>
+        </div>
+        {dirty ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="secondary" disabled={disabled || saving} onClick={handleDiscard}>
+              Отменить
+            </Button>
+            <Button type="button" disabled={disabled || saving} onClick={handleOpenSaveConfirm}>
+              Сохранить
+            </Button>
+          </div>
+        ) : null}
       </div>
+
+      {dirty ? (
+        <div className="mb-5 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:text-amber-100">
+          Есть несохранённые изменения контента ({changes.length}). Нажмите «Сохранить», чтобы записать их в CMS.
+        </div>
+      ) : null}
 
       <div className="space-y-6">
         <ContentEditorGroup
@@ -1839,6 +1925,60 @@ const ContentEditor = ({
           </EditorSpoiler>
         </ContentEditorGroup>
       </div>
+
+      {dirty ? (
+        <div className="sticky bottom-4 z-20 mt-6 flex justify-end">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/95 p-3 shadow-elevated backdrop-blur">
+            <span className="px-2 text-sm text-muted-foreground">Несохранённых изменений: {changes.length}</span>
+            <Button type="button" variant="secondary" disabled={disabled || saving} onClick={handleDiscard}>
+              Отменить
+            </Button>
+            <Button type="button" disabled={disabled || saving} onClick={handleOpenSaveConfirm}>
+              Сохранить
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <Dialog open={confirmOpen} onOpenChange={(open) => !saving && setConfirmOpen(open)}>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-hidden sm:rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>Подтвердите сохранение</DialogTitle>
+            <DialogDescription>
+              Ниже список изменений контента сайта. После подтверждения они будут записаны в CMS.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
+            {changes.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Изменений не найдено.</p>
+            ) : (
+              changes.map((change) => (
+                <div key={change.path} className="rounded-2xl border border-border bg-background p-3">
+                  <div className="text-sm font-semibold text-foreground">{change.label}</div>
+                  <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+                    <div className="rounded-xl bg-secondary/70 p-2">
+                      <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Было</div>
+                      <div className="whitespace-pre-wrap break-words text-muted-foreground">{change.before}</div>
+                    </div>
+                    <div className="rounded-xl border border-accent/30 bg-accent/10 p-2">
+                      <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Стало</div>
+                      <div className="whitespace-pre-wrap break-words text-foreground">{change.after}</div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button type="button" variant="secondary" disabled={saving} onClick={() => setConfirmOpen(false)}>
+              Назад
+            </Button>
+            <Button type="button" disabled={saving || changes.length === 0} onClick={() => void handleConfirmSave()}>
+              {saving ? "Сохранение…" : "Подтвердить и сохранить"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
