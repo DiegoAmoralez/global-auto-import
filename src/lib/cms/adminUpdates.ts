@@ -17,13 +17,13 @@ const SEEN_VERSION_KEY = "pkmotors.cms.adminSeenVersion";
 
 /** Current shipped admin release — update changelog here on each deploy. */
 export const ADMIN_RELEASE: AdminReleaseNotes = {
-  version: "2026.12.01-pkm-live",
+  version: "2026.12.01-pkm10-pkm11",
   dateLabel: "1 декабря 2026",
-  title: "Обновление сайта и CMS",
+  title: "Обновление CMS",
   changes: [
-    "Главная (homepage v2): новый hero, шапка и блок преимуществ по актуальному макету; логотип прежний.",
-    "Объявления: по умолчанию «Показывать на сайте»; черновик на публичном каталоге не виден.",
-    "Серверный вход без тихого local:; фото объявлений — JPEG/PNG/WebP/GIF в /uploads/cms.",
+    "Учётки: админ может удалять другие аккаунты (не себя и не последнего админа) из раздела «Учетки».",
+    "Контент сайта: кнопка «Сохранить» с попапом было→стало; Отмена возвращает черновик.",
+    "Главная (homepage v2) и серверный вход без local:; фото — JPEG/PNG/WebP/GIF; объявления по умолчанию с «Показывать на сайте».",
   ],
 };
 
