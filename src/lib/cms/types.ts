@@ -167,6 +167,8 @@ export type CmsContent = {
     whatsappHref: string;
     address: string;
     footerIntro: string;
+    /** Юридические реквизиты в подвале (РБ): УНП, юр. адрес, регистрация, статус, ОКЭД */
+    footerLegalRequisites: string;
     footerColumns: { id: string; title: string; items: NavItem[] }[];
     legalLinks: NavItem[];
   };
