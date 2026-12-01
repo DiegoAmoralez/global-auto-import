@@ -20,7 +20,9 @@ const REGION_PAGE_PATHS: Record<string, string> = {
 const HIDDEN_HEADER_ITEM_IDS = new Set(["cars", "contacts"]);
 
 export const Header = () => {
-  const [scrolled, setScrolled] = useState(false);
+  // Default to the light (black text) theme off the homepage so /calculator and friends
+  // never flash white-on-white before the scroll effect runs.
+  const [scrolled, setScrolled] = useState(() => typeof window !== "undefined" && window.location.pathname !== "/");
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -44,15 +46,28 @@ export const Header = () => {
   const headerTelegramHref = resolveTelegramHref(content.siteSettings.telegramHref, content.siteSettings.telegram);
   const headerTelegramLabel = content.siteSettings.telegram.trim() || "Telegram";
 
+  // Light surfaces (scrolled past hero, or any page without a dark hero) need black text.
+  // A translucent dark bar over white washes out to ~gray and makes text-white unreadable.
   const onDarkHero = !scrolled;
-  const brandTextClass = onDarkHero ? "text-white" : "text-foreground";
-  const muteTextClass = onDarkHero ? "text-white/70" : "text-muted-foreground";
+  const brandTextClass = onDarkHero ? "text-white" : "text-black";
+  const muteTextClass = onDarkHero ? "text-white/70" : "text-black/65";
   const navLinkClass = onDarkHero
     ? "rounded-full px-2.5 py-2 text-[13px] font-semibold text-white/90 transition-colors duration-200 ease-out hover:bg-white/10 hover:text-white xl:px-3"
-    : "rounded-full px-2.5 py-2 text-[13px] font-semibold text-muted-foreground transition-colors duration-200 ease-out hover:bg-secondary hover:text-foreground xl:px-3";
+    : "rounded-full px-2.5 py-2 text-[13px] font-semibold text-black/70 transition-colors duration-200 ease-out hover:bg-black/5 hover:text-black xl:px-3";
+  const navLinkActiveClass = onDarkHero
+    ? "rounded-full bg-white/12 px-2.5 py-2 text-[13px] font-semibold text-white ring-1 ring-white/35 transition-colors duration-200 ease-out xl:px-3"
+    : "rounded-full bg-black/5 px-2.5 py-2 text-[13px] font-semibold text-black ring-1 ring-black/15 transition-colors duration-200 ease-out xl:px-3";
   const iconBtnClass = onDarkHero
     ? "text-white hover:bg-white/10"
-    : "text-foreground hover:bg-secondary/80";
+    : "text-black hover:bg-black/5";
+
+  const isNavActive = (href: string) => {
+    if (href.startsWith("/")) {
+      return location.pathname === href || location.pathname.startsWith(`${href}/`);
+    }
+    if (!href.startsWith("#")) return false;
+    return location.pathname === "/" && location.hash === href;
+  };
 
   const scrollToHash = (href: string) => {
     const id = href.startsWith("#") ? href.slice(1) : href;
@@ -100,12 +115,14 @@ export const Header = () => {
     const updateScrolled = () => {
       const hero = document.getElementById("home");
       if (!hero) {
-        setScrolled(window.scrollY > 20);
+        // Calculator/FAQ/etc. are light from the first paint — never use white-on-glass here.
+        setScrolled(true);
         return;
       }
-      // Stay dark while the floating bar still sits over the hero.
+      // Stay dark only while the floating bar still sits over the hero.
+      // Header chrome is ~pt-5 + 72px ≈ 92px; flip before the bar hangs over light sections.
       const heroBottom = hero.getBoundingClientRect().bottom;
-      setScrolled(heroBottom <= 96);
+      setScrolled(heroBottom <= 120);
     };
     updateScrolled();
     window.addEventListener("scroll", updateScrolled, { passive: true });
@@ -121,8 +138,8 @@ export const Header = () => {
       <div
         className={`mx-auto flex h-14 max-w-[1352px] items-center justify-between gap-2 rounded-[24px] border px-3 backdrop-blur-[18px] transition-[background-color,border-color,box-shadow] duration-300 sm:h-[72px] sm:px-4 lg:px-5 ${
           scrolled
-            ? "border-border/80 bg-background/95 shadow-card"
-            : "border-white/15 bg-[#191817]/78 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.75)]"
+            ? "border-black/10 bg-white/95 shadow-card"
+            : "border-white/15 bg-[#191817]/92 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.75)]"
         }`}
       >
         <AnimatedLink
@@ -174,12 +191,22 @@ export const Header = () => {
               </div>
             </div>
           )}
-          {mainNavItems.map((n) =>
-            n.href.startsWith("/") ? (
-              <AnimatedLink key={n.href} to={n.href} className={navLinkClass}>
-                {n.label}
-              </AnimatedLink>
-            ) : (
+          {mainNavItems.map((n) => {
+            const active = isNavActive(n.href);
+            const linkClass = active ? navLinkActiveClass : navLinkClass;
+            if (n.href.startsWith("/")) {
+              return (
+                <AnimatedLink
+                  key={n.href}
+                  to={n.href}
+                  className={linkClass}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {n.label}
+                </AnimatedLink>
+              );
+            }
+            return (
               <a
                 key={n.href}
                 href={n.href}
@@ -187,12 +214,13 @@ export const Header = () => {
                   event.preventDefault();
                   handleHashClick(n.href);
                 }}
-                className={navLinkClass}
+                className={linkClass}
+                aria-current={active ? "page" : undefined}
               >
                 {n.label}
               </a>
-            ),
-          )}
+            );
+          })}
         </nav>
 
         <div className="ml-auto hidden items-center gap-3 lg:flex">
