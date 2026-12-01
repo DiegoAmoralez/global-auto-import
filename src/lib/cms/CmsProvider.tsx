@@ -193,7 +193,16 @@ export const CmsProvider = ({ children }: { children: ReactNode }) => {
 
   const deleteUser = useCallback(async (userId: string) => {
     const target = users.find((user) => user.id === userId);
-    if (!target || target.role === "admin") return;
+    if (!target) throw new Error("Пользователь не найден.");
+    if (session?.userId && target.id === session.userId) {
+      throw new Error("Нельзя удалить текущую учетку.");
+    }
+    if (target.role === "admin") {
+      const adminCount = users.filter((user) => user.role === "admin").length;
+      if (adminCount <= 1) {
+        throw new Error("Нельзя удалить последнего администратора.");
+      }
+    }
     if (remoteReady) await deleteRemoteUser(session, userId);
     const nextUsers = users.filter((user) => user.id !== userId);
     setUsers(nextUsers);

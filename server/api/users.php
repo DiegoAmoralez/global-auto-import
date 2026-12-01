@@ -60,18 +60,27 @@ if ($method === 'DELETE') {
         json_error('Нельзя удалить текущую учетку.');
     }
 
-    $stmt = db()->prepare('SELECT role FROM cms_users WHERE id = :id LIMIT 1');
+    $stmt = db()->prepare('SELECT id, role FROM cms_users WHERE id = :id LIMIT 1');
     $stmt->execute(['id' => $userId]);
     $target = $stmt->fetch();
     if (!$target) {
         json_error('Пользователь не найден.', 404);
     }
+
+    // Allow deleting other admins, but never remove the last remaining admin.
     if (($target['role'] ?? '') === 'admin') {
-        json_error('Нельзя удалить админскую учетку.');
+        $adminCount = (int) db()->query("SELECT COUNT(*) FROM cms_users WHERE role = 'admin'")->fetchColumn();
+        if ($adminCount <= 1) {
+            json_error('Нельзя удалить последнего администратора.');
+        }
     }
 
+    // Clear sessions first so hosts without ON DELETE CASCADE still succeed.
+    $sess = db()->prepare('DELETE FROM cms_sessions WHERE user_id = :id');
+    $sess->execute(['id' => $userId]);
     $del = db()->prepare('DELETE FROM cms_users WHERE id = :id');
     $del->execute(['id' => $userId]);
+
     json_ok(['userId' => $userId]);
 }
 
