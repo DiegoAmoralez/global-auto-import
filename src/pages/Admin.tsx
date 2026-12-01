@@ -4,6 +4,16 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -404,8 +414,23 @@ const Admin = () => {
     try {
       await createUser(accountForm);
       setAccountForm({ name: "", username: "", password: "", role: "editor" });
+      toast({ title: "Учетка создана" });
     } catch (error) {
       toast({ title: "Не удалось создать учетку", description: error instanceof Error ? error.message : "Проверьте данные.", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteAccount = async (userId: string) => {
+    try {
+      await deleteUser(userId);
+      toast({ title: "Учетка удалена" });
+    } catch (error) {
+      toast({
+        title: "Не удалось удалить учетку",
+        description: error instanceof Error ? error.message : "Попробуйте ещё раз.",
+        variant: "destructive",
+      });
+      throw error;
     }
   };
 
@@ -584,7 +609,16 @@ const Admin = () => {
                 onUpdate={updateContent}
               />
             )}
-            {activeTab === "accounts" && <Accounts users={users} currentUserId={currentUser?.id ?? ""} form={accountForm} setForm={setAccountForm} onSubmit={handleCreateAccount} onDelete={deleteUser} />}
+            {activeTab === "accounts" && (
+              <Accounts
+                users={users}
+                currentUserId={currentUser?.id ?? ""}
+                form={accountForm}
+                setForm={setAccountForm}
+                onSubmit={handleCreateAccount}
+                onDelete={handleDeleteAccount}
+              />
+            )}
           </section>
         </div>
       </div>
@@ -611,15 +645,133 @@ const Admin = () => {
   );
 };
 
-const Accounts = ({ users, currentUserId, form, setForm, onSubmit, onDelete }: { users: { id: string; name: string; username: string; role: CmsRole }[]; currentUserId: string; form: CreateCmsUserInput; setForm: (form: CreateCmsUserInput) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onDelete: (id: string) => Promise<void> }) => (
-  <div><h2 className="mb-5 text-2xl font-bold">Учетные записи</h2>
-    <form onSubmit={onSubmit} className="rounded-3xl border border-border bg-background p-5">
-      <div className="grid gap-4 md:grid-cols-2"><Field label="Имя"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} /></Field><Field label="Логин"><input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className={inputClass} /></Field><Field label="Пароль"><input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputClass} /></Field><Field label="Роль"><select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as CmsRole })} className={inputClass}><option value="admin">Админ</option><option value="editor">Редактор</option><option value="viewer">Просмотр</option></select></Field></div>
-      <Button className="mt-5">Создать учетку</Button>
-    </form>
-    <div className="mt-6 grid gap-3">{users.map((user) => <div key={user.id} className="flex justify-between rounded-2xl border border-border bg-background p-4"><div><div className="font-semibold">{user.name} {user.id === currentUserId && <span className="text-sm text-muted-foreground">(вы)</span>}</div><div className="text-sm text-muted-foreground">{user.username} · {roleLabels[user.role]}</div></div><Button variant="destructive" disabled={user.role === "admin" || user.id === currentUserId} onClick={() => void onDelete(user.id)}>Удалить</Button></div>)}</div>
-  </div>
-);
+const Accounts = ({
+  users,
+  currentUserId,
+  form,
+  setForm,
+  onSubmit,
+  onDelete,
+}: {
+  users: { id: string; name: string; username: string; role: CmsRole }[];
+  currentUserId: string;
+  form: CreateCmsUserInput;
+  setForm: (form: CreateCmsUserInput) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onDelete: (id: string) => Promise<void>;
+}) => {
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const adminCount = users.filter((user) => user.role === "admin").length;
+  const pendingUser = users.find((user) => user.id === pendingDeleteId) ?? null;
+
+  const canDeleteUser = (user: { id: string; role: CmsRole }) => {
+    if (user.id === currentUserId) return false;
+    if (user.role === "admin" && adminCount <= 1) return false;
+    return true;
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setDeleting(true);
+    try {
+      await onDelete(pendingDeleteId);
+      setPendingDeleteId(null);
+    } catch {
+      /* toast handled by parent */
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div>
+      <h2 className="mb-5 text-2xl font-bold">Учетные записи</h2>
+      <form onSubmit={onSubmit} className="rounded-3xl border border-border bg-background p-5">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Имя">
+            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} />
+          </Field>
+          <Field label="Логин">
+            <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className={inputClass} />
+          </Field>
+          <Field label="Пароль">
+            <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputClass} />
+          </Field>
+          <Field label="Роль">
+            <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as CmsRole })} className={inputClass}>
+              <option value="admin">Админ</option>
+              <option value="editor">Редактор</option>
+              <option value="viewer">Просмотр</option>
+            </select>
+          </Field>
+        </div>
+        <Button className="mt-5">Создать учетку</Button>
+      </form>
+
+      <div className="mt-6 grid gap-3">
+        {users.map((user) => {
+          const deletable = canDeleteUser(user);
+          return (
+            <div key={user.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-background p-4">
+              <div>
+                <div className="font-semibold">
+                  {user.name}{" "}
+                  {user.id === currentUserId ? <span className="text-sm font-normal text-muted-foreground">(вы)</span> : null}
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  {user.username} · {roleLabels[user.role]}
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={!deletable}
+                aria-label={deletable ? `Удалить учетку ${user.username}` : `Удаление недоступно для ${user.username}`}
+                title={
+                  user.id === currentUserId
+                    ? "Нельзя удалить свою учетку"
+                    : user.role === "admin" && adminCount <= 1
+                      ? "Нельзя удалить последнего администратора"
+                      : undefined
+                }
+                onClick={() => setPendingDeleteId(user.id)}
+              >
+                Удалить
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+
+      <AlertDialog open={Boolean(pendingDeleteId)} onOpenChange={(open) => !open && !deleting && setPendingDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Удалить учетку?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingUser
+                ? `Учетная запись «${pendingUser.name}» (${pendingUser.username}) будет удалена без возможности восстановления.`
+                : "Учетная запись будет удалена без возможности восстановления."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Отмена</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(event) => {
+                event.preventDefault();
+                void handleConfirmDelete();
+              }}
+            >
+              {deleting ? "Удаление…" : "Удалить"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
 
 const CarEditorModal = ({
   open,
