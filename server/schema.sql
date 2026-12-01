@@ -1,5 +1,11 @@
 -- PKMOTORS CMS + leads for HB.BY Plesk (MySQL 8 / MariaDB 10.5+)
 -- Import via Plesk → Databases → phpMyAdmin / Import
+--
+-- Telegram lead delivery secrets are NOT stored in MySQL.
+-- Configure in httpdocs/api/config.php (see config.example.php):
+--   telegram_bot_token  — required (from @BotFather)
+--   telegram_chat_id    — optional; if empty, open the bot and press Start (/start)
+-- CMS «Заявки с форм» may store an optional chat_id in siteSettings.leadsTelegram.
 
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';

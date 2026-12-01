@@ -1033,7 +1033,7 @@ const ContentEditor = ({
       <div className="space-y-6">
         <ContentEditorGroup
           title="Заявки с форм"
-          description="Куда приходят заявки с сайта: email и дубликат в Telegram."
+          description="Куда приходят заявки с сайта: email и Telegram-бот."
         >
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 md:p-5">
             <div className="grid gap-4 md:grid-cols-2">
@@ -1065,7 +1065,7 @@ const ContentEditor = ({
               <Field
                 label={
                   <span className="flex w-full items-center justify-between gap-3">
-                    <span>Telegram-канал (дубликат заявок)</span>
+                    <span>Telegram chat_id (необязательно)</span>
                     <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
                       Отправка
                       <Switch
@@ -1083,14 +1083,18 @@ const ContentEditor = ({
                   type="text"
                   value={content.siteSettings.leadsTelegram}
                   onChange={(e) => updateSiteSettings("leadsTelegram", e.target.value)}
-                  placeholder="-1001234567890 или @channel (один минус)"
+                  placeholder="пусто = личка с ботом; или @channel / -100…"
                   className={inputClass}
                 />
               </Field>
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
-              Переключатели «Отправка» включают или отключают канал. Заявка с формы всё равно принимается.
-              TELEGRAM_BOT_TOKEN — только в .env.local / Supabase Secrets, не в CMS.
+              Токен бота задаётся в <code className="text-xs">api/config.php</code> (
+              <code className="text-xs">telegram_bot_token</code> от @BotFather) — не в CMS. Откройте бота в
+              Telegram и нажмите «Start» (/start), чтобы заявки приходили в личку. Chat_id нужен только для
+              группы/канала или если автоопределение не сработало. Локально:{" "}
+              <code className="text-xs">TELEGRAM_BOT_TOKEN</code> в <code className="text-xs">.env.local</code>.
+              Переключатели «Отправка» включают канал; заявка с формы всё равно сохраняется.
             </p>
           </div>
         </ContentEditorGroup>

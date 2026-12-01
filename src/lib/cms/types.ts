@@ -152,9 +152,9 @@ export type CmsContent = {
     leadsEmail: string;
     /** Включить отправку заявок на email */
     leadsEmailEnabled: boolean;
-    /** Telegram-канал или chat_id для дублирования заявок (@channel или -100...) */
+    /** Опциональный Telegram chat_id для заявок (@channel, -100…); пусто — личка с ботом после /start */
     leadsTelegram: string;
-    /** Включить дублирование заявок в Telegram */
+    /** Включить отправку заявок в Telegram-бот */
     leadsTelegramEnabled: boolean;
     /** Показывать виджет чата на сайте */
     chatEnabled: boolean;

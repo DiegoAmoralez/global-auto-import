@@ -32,8 +32,17 @@ return [
     /** Fallback recipient if CMS leadsEmail is empty */
     'leads_email_fallback' => '',
 
-    /** Telegram bot token from @BotFather; chat from CMS or fallback below */
+    /**
+     * Telegram leads — primary setting is the BOT TOKEN (from @BotFather).
+     * Chat ID is optional: leave empty to deliver into the private chat with the bot
+     * after you open the bot in Telegram and press Start (/start). The API will
+     * resolve chat_id via getUpdates. For a group/channel, set chat_id explicitly
+     * (@channel, numeric id, or -100…) here or in CMS «Заявки с форм».
+     *
+     * telegram_chat_fallback is a legacy alias for telegram_chat_id (both work).
+     */
     'telegram_bot_token' => '',
+    'telegram_chat_id' => '',
     'telegram_chat_fallback' => '',
 
     /** CORS: leave empty for same-origin only; or list origins for local Vite → remote API */

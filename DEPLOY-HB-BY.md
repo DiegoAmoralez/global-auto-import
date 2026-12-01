@@ -34,8 +34,9 @@ Upload **everything inside** `dist-plesk/` into the domain’s `httpdocs/` (FTP,
 5. **Config** — Copy `httpdocs/api/config.example.php` → `httpdocs/api/config.php`. Fill:
    - `db.*` credentials  
    - `site_url` = `https://vh342.by3020.ihb.by`  
-   - `telegram_bot_token` (and optional chat fallback)  
-   - optional `resend_api_key` / `resend_from` (else PHP `mail()`)
+   - `telegram_bot_token` from @BotFather (primary). Optional `telegram_chat_id`; if empty, open the bot and press Start (/start) so leads arrive in DM.  
+   - optional `resend_api_key` / `resend_from` (else PHP `mail()`)  
+   - **Never overwrite** an existing live `config.php` with the example; merge new keys carefully.
 6. **Permissions** — `uploads` and `uploads/cms` writable by the web user (e.g. `775`).
 7. **SSL** — Let’s Encrypt for `vh342.by3020.ihb.by` (fixes OG crawler SSL warnings).
 8. **Smoke tests**

@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { buildLeadEmail } from "../src/lib/leads/emailTemplates";
 import { formatDeliveryError } from "../src/lib/leads/formatDeliveryError";
 import { type LeadContact, type LeadSource, type LeadSubmission } from "../src/lib/leads/types";
-import { normalizeTelegramChatId, sendTelegramLeadMessage } from "./telegramLead";
+import { normalizeTelegramChatId, resolveTelegramChatFromUpdates, sendTelegramLeadMessage } from "./telegramLead";
 
 type CmsSiteSettings = {
   leadsEmail?: string;
@@ -127,21 +127,35 @@ const resolveRecipientEmail = async (env: SubmitLeadEnv, clientLeadsEmail?: stri
   return null;
 };
 
-const resolveTelegramChatId = async (env: SubmitLeadEnv, clientLeadsTelegram?: string): Promise<string | null> => {
+const resolveTelegramChatId = async (
+  env: SubmitLeadEnv,
+  clientLeadsTelegram?: string,
+): Promise<{ chatId: string | null; hint?: string }> => {
   if (clientLeadsTelegram) {
     const fromClient = normalizeTelegramChatId(clientLeadsTelegram);
-    if (fromClient) return fromClient;
+    if (fromClient) return { chatId: fromClient };
   }
 
   const settings = await readCmsSettings(env);
   const fromDb = settings?.leadsTelegram ? normalizeTelegramChatId(settings.leadsTelegram) : null;
-  if (fromDb) return fromDb;
+  if (fromDb) return { chatId: fromDb };
 
   if (env.telegramChatFallback) {
-    return normalizeTelegramChatId(env.telegramChatFallback);
+    const fromEnv = normalizeTelegramChatId(env.telegramChatFallback);
+    if (fromEnv) return { chatId: fromEnv };
   }
 
-  return null;
+  const token = env.telegramBotToken?.trim();
+  if (token) {
+    const fromUpdates = await resolveTelegramChatFromUpdates(token);
+    if (fromUpdates) return { chatId: fromUpdates };
+    return {
+      chatId: null,
+      hint: "Telegram: откройте бота в Telegram и нажмите «Start» (/start), либо укажите TELEGRAM_CHAT_ID / chat_id в CMS.",
+    };
+  }
+
+  return { chatId: null };
 };
 
 const storeLead = async (env: SubmitLeadEnv, submission: LeadSubmission, recipientEmail: string) => {
@@ -207,7 +221,9 @@ const sendViaResend = async (
 const sendViaTelegram = async (env: SubmitLeadEnv, chatId: string, text: string) => {
   const token = env.telegramBotToken?.trim();
   if (!token) {
-    throw new Error("TELEGRAM_BOT_TOKEN не настроен. Добавьте в .env.local и перезапустите npm run dev.");
+    throw new Error(
+      "TELEGRAM_BOT_TOKEN не настроен. Добавьте в .env.local (локально) или telegram_bot_token в api/config.php.",
+    );
   }
   await sendTelegramLeadMessage(token, chatId, text);
 };
@@ -221,7 +237,12 @@ export const processLeadSubmission = async (body: unknown, env: SubmitLeadEnv): 
   const telegramEnabled = await resolveLeadsTelegramEnabled(env, submission.leadsTelegramEnabled);
 
   const recipient = emailEnabled ? await resolveRecipientEmail(env, submission.leadsEmail) : null;
-  const telegramChat = telegramEnabled ? await resolveTelegramChatId(env, submission.leadsTelegram) : null;
+  const telegramToken = env.telegramBotToken?.trim() ?? "";
+  const telegramResolved = telegramEnabled
+    ? await resolveTelegramChatId(env, submission.leadsTelegram)
+    : { chatId: null as string | null };
+  const telegramChat = telegramResolved.chatId;
+  const telegramReady = telegramEnabled && telegramToken !== "" && Boolean(telegramChat);
 
   if (!emailEnabled && !telegramEnabled) {
     let stored = false;
@@ -233,15 +254,31 @@ export const processLeadSubmission = async (body: unknown, env: SubmitLeadEnv): 
     return { ok: true, stored, emailSent: false, telegramSent: false };
   }
 
-  if (!recipient && !telegramChat) {
+  if (!recipient && !telegramReady) {
+    if (telegramEnabled && !telegramToken) {
+      return {
+        ok: false,
+        status: 503,
+        error: emailEnabled
+          ? "Укажите Email администратора в CMS или задайте TELEGRAM_BOT_TOKEN / telegram_bot_token."
+          : "Задайте TELEGRAM_BOT_TOKEN в .env.local (или telegram_bot_token в api/config.php). Затем откройте бота и нажмите Start.",
+      };
+    }
+    if (telegramEnabled && telegramToken && !telegramChat) {
+      return {
+        ok: false,
+        status: 503,
+        error:
+          telegramResolved.hint ??
+          "Telegram: откройте бота и нажмите «Start» (/start), либо укажите chat_id.",
+      };
+    }
     return {
       ok: false,
       status: 503,
-      error: emailEnabled && telegramEnabled
-        ? "Укажите Email администратора или Telegram-канал в CMS (Контент → Заявки с форм)."
-        : emailEnabled
-          ? "Укажите Email администратора в CMS (Контент → Заявки с форм)."
-          : "Укажите Telegram-канал в CMS (Контент → Заявки с форм).",
+      error: emailEnabled
+        ? "Укажите Email администратора в CMS (Контент → Заявки с форм)."
+        : "Настройте доставку заявок: email в CMS или TELEGRAM_BOT_TOKEN.",
     };
   }
 
@@ -270,19 +307,27 @@ export const processLeadSubmission = async (body: unknown, env: SubmitLeadEnv): 
     }
   }
 
-  if (telegramChat) {
+  if (telegramEnabled && telegramToken && telegramChat) {
     try {
       await sendViaTelegram(env, telegramChat, email.text);
       telegramSent = true;
     } catch (error) {
       errors.push(error instanceof Error ? error.message : "Ошибка Telegram.");
     }
+  } else if (telegramEnabled && telegramToken && !telegramChat && telegramResolved.hint) {
+    errors.push(telegramResolved.hint);
+  } else if (telegramEnabled && !telegramToken) {
+    errors.push("TELEGRAM_BOT_TOKEN не задан.");
   }
 
   if (emailSent || telegramSent) {
     const telegramWarning =
-      telegramChat && !telegramSent
-        ? formatDeliveryError(errors.find((item) => item.toLowerCase().includes("telegram") || item.includes("TELEGRAM")) ?? errors[errors.length - 1] ?? "Telegram не отправлен. Проверьте TELEGRAM_BOT_TOKEN в .env.local и что бот — админ канала.")
+      telegramEnabled && !telegramSent
+        ? formatDeliveryError(
+            errors.find((item) => item.toLowerCase().includes("telegram") || item.includes("TELEGRAM")) ??
+              errors[errors.length - 1] ??
+              "Telegram не отправлен. Проверьте TELEGRAM_BOT_TOKEN и что вы нажали Start у бота.",
+          )
         : undefined;
     return { ok: true, stored, emailSent, telegramSent, telegramWarning };
   }

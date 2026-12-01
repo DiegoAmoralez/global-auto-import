@@ -30,6 +30,87 @@ function normalize_telegram_chat_id(string $value): ?string
     return $trimmed;
 }
 
+/** Bot token from config.php — never store in public CMS content. */
+function telegram_bot_token(): string
+{
+    return trim((string) (app_config()['telegram_bot_token'] ?? ''));
+}
+
+/**
+ * Optional chat_id from config: telegram_chat_id, or legacy telegram_chat_fallback.
+ */
+function telegram_chat_id_from_config(): ?string
+{
+    $cfg = app_config();
+    foreach (['telegram_chat_id', 'telegram_chat_fallback'] as $key) {
+        $raw = trim((string) ($cfg[$key] ?? ''));
+        if ($raw === '') {
+            continue;
+        }
+        $normalized = normalize_telegram_chat_id($raw);
+        if ($normalized) {
+            return $normalized;
+        }
+    }
+    return null;
+}
+
+/**
+ * Resolve chat_id from recent bot updates after the admin pressed Start (/start).
+ * Prefers the latest private chat; falls back to any chat that messaged the bot.
+ * Requires no active webhook (getUpdates long-polling mode).
+ */
+function resolve_telegram_chat_from_updates(string $token): ?string
+{
+    $token = trim($token);
+    if ($token === '') {
+        return null;
+    }
+
+    $url = 'https://api.telegram.org/bot' . rawurlencode($token) . '/getUpdates?limit=100&allowed_updates=' . rawurlencode('["message","my_chat_member"]');
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    $body = curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    $decoded = is_string($body) ? json_decode($body, true) : null;
+    if ($status >= 400 || !is_array($decoded) || empty($decoded['ok']) || !is_array($decoded['result'] ?? null)) {
+        return null;
+    }
+
+    $privateId = null;
+    $anyId = null;
+    foreach (array_reverse($decoded['result']) as $update) {
+        if (!is_array($update)) {
+            continue;
+        }
+        $chat = null;
+        if (isset($update['message']['chat']) && is_array($update['message']['chat'])) {
+            $chat = $update['message']['chat'];
+        } elseif (isset($update['my_chat_member']['chat']) && is_array($update['my_chat_member']['chat'])) {
+            $chat = $update['my_chat_member']['chat'];
+        }
+        if (!$chat || !isset($chat['id'])) {
+            continue;
+        }
+        $id = (string) $chat['id'];
+        $type = (string) ($chat['type'] ?? '');
+        if ($anyId === null) {
+            $anyId = $id;
+        }
+        if ($type === 'private') {
+            $privateId = $id;
+            break;
+        }
+    }
+
+    return $privateId ?? $anyId;
+}
+
 function load_cms_site_settings(): array
 {
     $stmt = db()->query("SELECT content FROM cms_content WHERE id = 'main' LIMIT 1");
@@ -166,11 +247,11 @@ function send_lead_email(string $to, string $subject, string $text, string $html
     }
 }
 
-function send_telegram_message(string $chatId, string $text): void
+function send_telegram_message(string $chatId, string $text, ?string $token = null): void
 {
-    $token = trim((string) (app_config()['telegram_bot_token'] ?? ''));
+    $token = trim((string) ($token ?? telegram_bot_token()));
     if ($token === '') {
-        throw new RuntimeException('TELEGRAM_BOT_TOKEN не задан в config.php.');
+        throw new RuntimeException('TELEGRAM_BOT_TOKEN не задан в config.php (telegram_bot_token).');
     }
 
     $url = 'https://api.telegram.org/bot' . rawurlencode($token) . '/sendMessage';
