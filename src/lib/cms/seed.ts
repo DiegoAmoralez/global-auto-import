@@ -1,5 +1,5 @@
 import { createDefaultCalculatorCountrySettings, createDefaultCalculatorSettings } from "@/lib/calculator/countrySettings";
-import hero from "@/assets/hero.jpg";
+import hero from "@/assets/hero-showroom.webp";
 import korea from "@/assets/country-korea.jpg";
 import china from "@/assets/country-china.jpg";
 import usa from "@/assets/country-usa.jpg";
@@ -58,8 +58,8 @@ export const createSeedContent = (): CmsContent => ({
     imageAlt: "Новые автомобили и авто с пробегом из Кореи, Китая, США, Европы и ОАЭ",
     eyebrow: "Новые авто и авто с пробегом под ключ",
     headline: "Привезем автомобиль с понятной ценой до выкупа",
-    subhead: "Подберем 3-5 новых или б/у вариантов под бюджет, проверим историю и покажем расходы до оплаты.",
-    primaryCta: { label: "Посчитать мой авто", href: "/calculator" },
+    subhead: "Подберем 3–5 новых или б/у вариантов под бюджет, проверим историю и покажем все расходы до оплаты.",
+    primaryCta: { label: "Рассчитать мой авто", href: "/calculator" },
     secondaryCta: { label: "Написать менеджеру", href: "#contacts" },
   },
   sectionHeadings: {
