@@ -14,7 +14,7 @@ export const getConfiguredLeadsEmail = (): string | undefined => {
   return undefined;
 };
 
-/** Telegram-канал для дублирования заявок из CMS. */
+/** Опциональный Telegram chat_id из CMS (пусто — личка с ботом после /start). */
 export const getConfiguredLeadsTelegram = (): string | undefined => {
   const chatId = loadCmsContent().siteSettings.leadsTelegram?.trim();
   return chatId || undefined;

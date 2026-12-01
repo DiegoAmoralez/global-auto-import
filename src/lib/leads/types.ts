@@ -23,9 +23,9 @@ export type LeadSubmission = {
   leadsEmail?: string;
   /** Отправлять заявки на email */
   leadsEmailEnabled?: boolean;
-  /** Telegram-канал из CMS (@channel или chat_id) */
+  /** Опциональный Telegram chat_id из CMS (@channel / -100…); пусто — личка с ботом */
   leadsTelegram?: string;
-  /** Отправлять заявки в Telegram */
+  /** Отправлять заявки в Telegram-бот */
   leadsTelegramEnabled?: boolean;
   /** Honeypot — должно оставаться пустым */
   website?: string;

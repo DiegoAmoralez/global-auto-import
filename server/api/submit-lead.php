@@ -82,12 +82,13 @@ if ($emailEnabled) {
     }
 }
 
+$telegramToken = telegram_bot_token();
 $telegramChat = null;
+$telegramResolveHint = null;
 if ($telegramEnabled) {
     $candidates = [
         $submission['leadsTelegram'],
         trim((string) ($settings['leadsTelegram'] ?? '')),
-        trim((string) (app_config()['telegram_chat_fallback'] ?? '')),
     ];
     foreach ($candidates as $candidate) {
         if ($candidate === '') {
@@ -99,6 +100,17 @@ if ($telegramEnabled) {
             break;
         }
     }
+    if (!$telegramChat) {
+        $telegramChat = telegram_chat_id_from_config();
+    }
+    // Bot API always needs chat_id; with only a token, resolve after the admin pressed Start.
+    if (!$telegramChat && $telegramToken !== '') {
+        $telegramChat = resolve_telegram_chat_from_updates($telegramToken);
+        if (!$telegramChat) {
+            $telegramResolveHint =
+                'Telegram: откройте бота в Telegram и нажмите «Start» (/start), либо укажите chat_id в config.php / CMS.';
+        }
+    }
 }
 
 if (!$emailEnabled && !$telegramEnabled) {
@@ -106,13 +118,27 @@ if (!$emailEnabled && !$telegramEnabled) {
     json_ok(['stored' => $stored, 'emailSent' => false, 'telegramSent' => false]);
 }
 
-if (!$recipient && !$telegramChat) {
+$telegramReady = $telegramEnabled && $telegramToken !== '' && $telegramChat !== null;
+if (!$recipient && !$telegramReady) {
+    if ($telegramEnabled && $telegramToken === '') {
+        json_error(
+            $emailEnabled
+                ? 'Укажите Email администратора в CMS или задайте telegram_bot_token в api/config.php.'
+                : 'Задайте telegram_bot_token в api/config.php (токен от @BotFather). Затем откройте бота и нажмите Start.',
+            503
+        );
+    }
+    if ($telegramEnabled && $telegramToken !== '' && !$telegramChat) {
+        json_error(
+            $telegramResolveHint
+                ?? 'Telegram: откройте бота и нажмите «Start» (/start), либо укажите chat_id в config.php (telegram_chat_id) или в CMS.',
+            503
+        );
+    }
     json_error(
-        $emailEnabled && $telegramEnabled
-            ? 'Укажите Email администратора или Telegram-канал в CMS (Контент → Заявки с форм).'
-            : ($emailEnabled
-                ? 'Укажите Email администратора в CMS (Контент → Заявки с форм).'
-                : 'Укажите Telegram-канал в CMS (Контент → Заявки с форм).'),
+        $emailEnabled
+            ? 'Укажите Email администратора в CMS (Контент → Заявки с форм).'
+            : 'Настройте доставку заявок: email в CMS или telegram_bot_token в api/config.php.',
         503
     );
 }
@@ -136,18 +162,22 @@ if ($recipient) {
     }
 }
 
-if ($telegramChat) {
+if ($telegramEnabled && $telegramToken !== '' && $telegramChat) {
     try {
-        send_telegram_message($telegramChat, $email['text']);
+        send_telegram_message($telegramChat, $email['text'], $telegramToken);
         $telegramSent = true;
     } catch (Throwable $e) {
         $errors[] = $e->getMessage();
     }
+} elseif ($telegramEnabled && $telegramToken !== '' && !$telegramChat && $telegramResolveHint) {
+    $errors[] = $telegramResolveHint;
+} elseif ($telegramEnabled && $telegramToken === '') {
+    $errors[] = 'TELEGRAM_BOT_TOKEN не задан в config.php (telegram_bot_token).';
 }
 
 if ($emailSent || $telegramSent) {
     $warning = null;
-    if ($telegramChat && !$telegramSent) {
+    if ($telegramEnabled && !$telegramSent) {
         $warning = $errors[count($errors) - 1] ?? 'Telegram не отправлен.';
     }
     json_ok([
