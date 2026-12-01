@@ -191,25 +191,37 @@ const Admin = () => {
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = await login(loginUsername, loginPassword);
-    if (result === false) {
-      toast({ title: "Вход не выполнен", description: "Проверьте логин и пароль.", variant: "destructive" });
-      return;
+    try {
+      const result = await login(loginUsername.trim(), loginPassword.trim());
+      if (result === false) {
+        toast({
+          title: "Вход не выполнен",
+          description: "Неверный логин/пароль или API не вернул сессию. Проверьте /api/login.php и БД.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (result === "local") {
+        toast({
+          title: "Вход локальный (local:)",
+          description:
+            "Только для локальной разработки. На хостинге нужен серверный вход — проверьте PHP API.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Вход выполнен",
+          description: "Серверная сессия активна — фото объявлений уходят в /uploads/cms, карточки сохраняются в БД.",
+        });
+      }
+      setLoginPassword("");
+    } catch (error) {
+      const description =
+        error instanceof Error
+          ? error.message
+          : "Не удалось вызвать /api/login.php. Проверьте SSL-сертификат хоста и сеть.";
+      toast({ title: "Серверный вход не выполнен", description, variant: "destructive" });
     }
-    if (result === "local") {
-      toast({
-        title: "Вход локальный (local:)",
-        description:
-          "Серверный API не принял логин. Новые объявления и фото останутся только в этом браузере. Проверьте api/config.php и БД, затем выйдите и войдите снова.",
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Вход выполнен",
-        description: "Серверная сессия активна — фото объявлений уходят в /uploads/cms, карточки сохраняются в БД.",
-      });
-    }
-    setLoginPassword("");
   };
 
   const openCarEditor = (target: CarEditorTarget, car: CarListing, isNew: boolean) => {

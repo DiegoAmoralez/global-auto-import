@@ -7,7 +7,8 @@ require_method('POST');
 
 $body = read_json_body();
 $username = strtolower(trim((string) ($body['username'] ?? '')));
-$password = (string) ($body['password'] ?? '');
+// Trim password: localStorage auth trims; trailing spaces must not force a false 401 → local: fallback.
+$password = trim((string) ($body['password'] ?? ''));
 
 if ($username === '' || $password === '') {
     json_error('Укажите логин и пароль.');

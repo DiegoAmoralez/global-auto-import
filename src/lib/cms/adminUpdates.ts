@@ -17,14 +17,14 @@ const SEEN_VERSION_KEY = "pkmotors.cms.adminSeenVersion";
 
 /** Current shipped admin release — update changelog here on each deploy. */
 export const ADMIN_RELEASE: AdminReleaseNotes = {
-  version: "2026.12.01-pkm6-upload",
+  version: "2026.12.01-pkm6-login",
   dateLabel: "1 декабря 2026",
   title: "Обновление CMS",
   changes: [
-    "Загрузка фото для нового объявления: нужен серверный вход (не local:), файлы уходят в /uploads/cms через /api/upload-image.php.",
-    "HEIC/AVIF/BMP больше не принимаются — сохраните фото как JPEG или PNG перед загрузкой.",
-    "Понятные сообщения об ошибках вместо старых текстов про Supabase / cms-images.",
-    "Проверка: схема БД полная (cms_content, cms_users, cms_sessions, cms_leads); объявления хранятся в JSON cms_content, отдельные таблицы лотов не нужны.",
+    "Серверный вход: на хостинге больше нет тихого fallback в local: — если /api/login.php не принял логин, увидите реальную ошибку.",
+    "Логин/пароль обрезаются от пробелов (раньше пробел в пароле давал 401 на сервере и local: в браузере).",
+    "Фото объявлений: JPEG/PNG/WebP/GIF на сервер через /api/upload-image.php; HEIC не принимается.",
+    "После входа сессия должна быть без префикса local: — тогда фото и объявления пишутся в БД/uploads.",
   ],
 };
 
