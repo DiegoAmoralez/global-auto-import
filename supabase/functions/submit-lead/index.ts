@@ -94,27 +94,65 @@ const normalizeTelegramChatId = (value: unknown): string | null => {
   return trimmed;
 };
 
+const resolveTelegramChatFromUpdates = async (token: string): Promise<string | null> => {
+  const response = await fetch(
+    `https://api.telegram.org/bot${encodeURIComponent(token)}/getUpdates?limit=100&allowed_updates=${encodeURIComponent('["message","my_chat_member"]')}`,
+  );
+  const payload = (await response.json()) as {
+    ok?: boolean;
+    result?: Array<{
+      message?: { chat?: { id?: number | string; type?: string } };
+      my_chat_member?: { chat?: { id?: number | string; type?: string } };
+    }>;
+  };
+  if (!response.ok || !payload.ok || !Array.isArray(payload.result)) return null;
+
+  let privateId: string | null = null;
+  let anyId: string | null = null;
+  for (const update of [...payload.result].reverse()) {
+    const chat = update.message?.chat ?? update.my_chat_member?.chat;
+    if (chat?.id === undefined || chat?.id === null) continue;
+    const id = String(chat.id);
+    if (!anyId) anyId = id;
+    if (chat.type === "private") {
+      privateId = id;
+      break;
+    }
+  }
+  return privateId ?? anyId;
+};
+
 const resolveTelegramChat = async (
   supabase: ReturnType<typeof createClient>,
   clientLeadsTelegram?: unknown,
-): Promise<string | null> => {
-  const envFallback = Deno.env.get("TELEGRAM_CHAT_ID")?.trim();
-  if (envFallback) {
-    const fromEnv = normalizeTelegramChatId(envFallback);
-    if (fromEnv) return fromEnv;
-  }
-
+): Promise<{ chatId: string | null; hint?: string }> => {
   if (clientLeadsTelegram !== undefined && clientLeadsTelegram !== null && String(clientLeadsTelegram).trim()) {
     const fromClient = normalizeTelegramChatId(clientLeadsTelegram);
-    if (fromClient) return fromClient;
+    if (fromClient) return { chatId: fromClient };
   }
 
   const { data } = await supabase.from("cms_content").select("content").eq("id", "main").maybeSingle();
   const settings = (data?.content as { siteSettings?: { leadsTelegram?: string } } | undefined)?.siteSettings;
   const fromDb = settings?.leadsTelegram ? normalizeTelegramChatId(settings.leadsTelegram) : null;
-  if (fromDb) return fromDb;
+  if (fromDb) return { chatId: fromDb };
 
-  return null;
+  const envFallback = Deno.env.get("TELEGRAM_CHAT_ID")?.trim();
+  if (envFallback) {
+    const fromEnv = normalizeTelegramChatId(envFallback);
+    if (fromEnv) return { chatId: fromEnv };
+  }
+
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN")?.trim();
+  if (token) {
+    const fromUpdates = await resolveTelegramChatFromUpdates(token);
+    if (fromUpdates) return { chatId: fromUpdates };
+    return {
+      chatId: null,
+      hint: "Telegram: откройте бота в Telegram и нажмите «Start» (/start), либо задайте TELEGRAM_CHAT_ID.",
+    };
+  }
+
+  return { chatId: null };
 };
 
 const escapeHtml = (value: string) =>
@@ -228,8 +266,8 @@ const sendViaTelegram = async (chatId: string, text: string) => {
   const payload = (await response.json()) as { ok?: boolean; description?: string };
   if (!response.ok || !payload.ok) {
     const description = payload.description ?? "Telegram API вернул ошибку.";
-    if (/bot was kicked|kicked from the channel/i.test(description)) {
-      throw new Error("Telegram: бота удалили из канала. Добавьте его снова администратором.");
+    if (/bot was kicked|kicked from/i.test(description)) {
+      throw new Error("Telegram: бота удалили из чата. Добавьте снова и нажмите Start (личка) или назначьте админом.");
     }
     throw new Error(description);
   }
@@ -258,7 +296,12 @@ Deno.serve(async (req) => {
     const telegramEnabled = await resolveLeadsTelegramEnabled(supabase, body.leadsTelegramEnabled);
 
     const recipient = emailEnabled ? await resolveRecipient(supabase, body.leadsEmail) : null;
-    const telegramChat = telegramEnabled ? await resolveTelegramChat(supabase, body.leadsTelegram) : null;
+    const telegramToken = Deno.env.get("TELEGRAM_BOT_TOKEN")?.trim() ?? "";
+    const telegramResolved = telegramEnabled
+      ? await resolveTelegramChat(supabase, body.leadsTelegram)
+      : { chatId: null as string | null };
+    const telegramChat = telegramResolved.chatId;
+    const telegramReady = telegramEnabled && telegramToken !== "" && Boolean(telegramChat);
 
     const contact = (body.contact ?? {}) as Record<string, unknown>;
     const context = (body.context ?? {}) as Record<string, unknown>;
@@ -274,14 +317,32 @@ Deno.serve(async (req) => {
       return json({ ok: true, stored: true, emailSent: false, telegramSent: false });
     }
 
-    if (!recipient && !telegramChat) {
+    if (!recipient && !telegramReady) {
+      if (telegramEnabled && !telegramToken) {
+        return json(
+          {
+            error: emailEnabled
+              ? "Укажите Email в CMS/Secrets или задайте TELEGRAM_BOT_TOKEN."
+              : "Задайте TELEGRAM_BOT_TOKEN в Secrets, затем откройте бота и нажмите Start.",
+          },
+          503,
+        );
+      }
+      if (telegramEnabled && telegramToken && !telegramChat) {
+        return json(
+          {
+            error:
+              telegramResolved.hint ??
+              "Telegram: откройте бота и нажмите «Start» (/start), либо задайте TELEGRAM_CHAT_ID.",
+          },
+          503,
+        );
+      }
       return json(
         {
-          error: emailEnabled && telegramEnabled
-            ? "Укажите Email или Telegram-канал в CMS (или задайте LEADS_EMAIL / TELEGRAM_CHAT_ID в Secrets)."
-            : emailEnabled
-              ? "Укажите Email администратора в CMS (или LEADS_EMAIL в Secrets)."
-              : "Укажите Telegram-канал в CMS (или TELEGRAM_CHAT_ID в Secrets).",
+          error: emailEnabled
+            ? "Укажите Email администратора в CMS (или LEADS_EMAIL в Secrets)."
+            : "Настройте TELEGRAM_BOT_TOKEN в Secrets.",
         },
         503,
       );
@@ -323,17 +384,29 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (telegramChat) {
+    if (telegramEnabled && telegramToken && telegramChat) {
       try {
         await sendViaTelegram(telegramChat, email.text);
         telegramSent = true;
       } catch (error) {
         errors.push(error instanceof Error ? error.message : "Telegram error");
       }
+    } else if (telegramEnabled && telegramToken && !telegramChat && telegramResolved.hint) {
+      errors.push(telegramResolved.hint);
+    } else if (telegramEnabled && !telegramToken) {
+      errors.push("TELEGRAM_BOT_TOKEN не задан в Secrets.");
     }
 
     if (emailSent || telegramSent) {
-      return json({ ok: true, stored, emailSent, telegramSent });
+      return json({
+        ok: true,
+        stored,
+        emailSent,
+        telegramSent,
+        ...(telegramEnabled && !telegramSent
+          ? { telegramWarning: errors[errors.length - 1] ?? "Telegram не отправлен." }
+          : {}),
+      });
     }
 
     const primaryError = errors[0] ?? "Не удалось отправить заявку.";
